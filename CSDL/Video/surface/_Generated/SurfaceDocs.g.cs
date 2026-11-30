@@ -615,6 +615,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a BMP image from a file.</para>
         /// </summary>
         /// <remarks>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use an image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="file">the BMP file to load.</param>
@@ -633,6 +634,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a BMP image from a seekable SDL data stream.</para>
         /// </summary>
         /// <remarks>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use an image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="src">the data stream for the surface.</param>
@@ -652,7 +654,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a JPEG image from a file.</para>
         /// </summary>
         /// <remarks>
-        /// <para>This is intended as a convenience function for loading images from trusted sources. If you want to load arbitrary images you should use libjpeg or another image loading library designed with security in mind.</para>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use libjpeg or another image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="file">the JPG file to load.</param>
@@ -670,7 +672,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a JPEG image from a seekable SDL data stream.</para>
         /// </summary>
         /// <remarks>
-        /// <para>This is intended as a convenience function for loading images from trusted sources. If you want to load arbitrary images you should use libjpeg or another image loading library designed with security in mind.</para>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use libjpeg or another image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="src">the data stream for the surface.</param>
@@ -689,7 +691,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a PNG image from a file.</para>
         /// </summary>
         /// <remarks>
-        /// <para>This is intended as a convenience function for loading images from trusted sources. If you want to load arbitrary images you should use libpng or another image loading library designed with security in mind.</para>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use libpng or another image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="file">the PNG file to load.</param>
@@ -708,7 +710,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a PNG image from a seekable SDL data stream.</para>
         /// </summary>
         /// <remarks>
-        /// <para>This is intended as a convenience function for loading images from trusted sources. If you want to load arbitrary images you should use libpng or another image loading library designed with security in mind.</para>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use libpng or another image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="src">the data stream for the surface.</param>
@@ -728,6 +730,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a BMP, PNG or JPEG image from a file.</para>
         /// </summary>
         /// <remarks>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use an image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="file">the file to load.</param>
@@ -745,6 +748,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Load a BMP, PNG or JPEG image from a seekable SDL data stream.</para>
         /// </summary>
         /// <remarks>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use an image loading library designed with security in mind.</para>
         /// <para>The new surface should be freed with <see cref="CSDL.Video.Surface.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
         /// </remarks>
         /// <param name="src">the data stream for the surface.</param>
@@ -896,7 +900,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Save a surface to a file in BMP format.</para>
         /// </summary>
         /// <remarks>
-        /// <para>Surfaces with a 24-bit, 32-bit and paletted 8-bit format get saved in the BMP directly. Other RGB formats with 8-bit or higher get converted to a 24-bit surface or, if they have an alpha mask or a colorkey, to a 32-bit surface before they are saved. YUV and paletted 1-bit and 4-bit formats are not supported.</para>
+        /// <para>Surfaces with a 24-bit, 32-bit, paletted formats get saved in the BMP directly. Other RGB formats with 8-bit or higher get converted to a 24-bit surface or, if they have an alpha mask or a colorkey, to a 32-bit surface before they are saved. YUV and LSB paletted 1-bit and 4-bit formats are not supported.</para>
         /// </remarks>
         /// <param name="surface">the <see cref="CSDL.Video.SurfaceData">SurfaceData</see> structure containing the image to be saved.</param>
         /// <param name="file">a file to save to.</param>
@@ -914,7 +918,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Save a surface to a seekable SDL data stream in BMP format.</para>
         /// </summary>
         /// <remarks>
-        /// <para>Surfaces with a 24-bit, 32-bit and paletted 8-bit format get saved in the BMP directly. Other RGB formats with 8-bit or higher get converted to a 24-bit surface or, if they have an alpha mask or a colorkey, to a 32-bit surface before they are saved. YUV and paletted 1-bit and 4-bit formats are not supported.</para>
+        /// <para>Surfaces with a 24-bit, 32-bit and paletted format get saved in the BMP directly. Other RGB formats with 8-bit or higher get converted to a 24-bit surface or, if they have an alpha mask or a colorkey, to a 32-bit surface before they are saved. YUV and LSB paletted 1-bit and 4-bit formats are not supported.</para>
         /// </remarks>
         /// <param name="surface">the <see cref="CSDL.Video.SurfaceData">SurfaceData</see> structure containing the image to be saved.</param>
         /// <param name="dst">a data stream to save to.</param>

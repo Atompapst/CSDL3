@@ -33,6 +33,7 @@ namespace CSDL.Internal.Docs {
         /// <para>In VSYNC present mode (which is the default) this function may block on vblank.</para>
         /// <para>If you use this function, it is possible to create a situation where many command buffers are allocated while the rendering context waits for the GPU to catch up, which will cause memory usage to grow. You should use <see cref="CSDL.GPU.GPURenderer.WaitAndAcquireSwapchainTexture">WaitAndAcquireSwapchainTexture</see> unless you know what you are doing with timing.</para>
         /// <para>The swapchain texture is managed by the implementation and must not be freed by the user. You MUST NOT call this function from any thread other than the one that created the window.</para>
+        /// <para>**WARNING**: WebGPU has an edge case in which mapping a transfer buffer destroys any currently acquired swapchain textures! Always remember to acquire your swapchain texture AFTER you've mapped your transfer buffers!</para>
         /// </remarks>
         /// <param name="command_buffer">a command buffer.</param>
         /// <param name="window">a window that has been claimed.</param>
@@ -553,6 +554,40 @@ namespace CSDL.Internal.Docs {
         ///     device SomeBufferStruct&amp; rwStorageBufferBoundToSlot1 [[buffer(5)]]);
         /// </code>
         /// <para>---</para>
+        /// <para>**WGSL (WebGPU Shading Language)**</para>
+        /// <para>For WGSL, use the following order:</para>
+        /// <list type="bullet">
+        /// <item><description>0: Sampled textures, followed by read-only storage textures, followed by read-only storage buffers</description></item>
+        /// <item><description>1: Read-write storage textures, followed by read-write storage buffers</description></item>
+        /// <item><description>2: Uniform buffers</description></item>
+        /// </list>
+        /// <para>Note that WebGPU does not differentiate between simultaneous read-write and non-simultaneous read-write. This means that any storage bind with both READ &amp; WRITE accesses will be treated as if it were simultaneous. If simultaneous RW is unsupported, the backend will fall back to write-only.</para>
+        /// <para>**Example**</para>
+        /// <para>For a compute shader binding 2 of each resource type, the binds should look like this:</para>
+        /// <code language="wgsl">
+        ///     // Sampled textures come first, followed by the sampler, in SDL slot order.
+        ///     \@group(0) \@binding(0) var sampledTextureBoundToSlot0: ...
+        ///     \@group(0) \@binding(1) var samplerBoundToSlot0: sampler
+        ///     \@group(0) \@binding(2) var sampledTextureBoundToSlot1: ...
+        ///     \@group(0) \@binding(3) var samplerBoundToSlot1: sampler
+        ///     // Any read-only storage textures come next, in SDL slot order.
+        ///     \@group(0) \@binding(4) var readOnlyStorageTextureBoundToSlot0: ...
+        ///     \@group(0) \@binding(5) var readOnlyStorageTextureBoundToSlot1: ...
+        ///     // Any read-only storage buffers come next, in SDL slot order.
+        ///     \@group(0) \@binding(6) var&lt;storage, ...> readOnlyStorageBufferBoundToSlot0: ...
+        ///     \@group(0) \@binding(7) var&lt;storage, ...> readOnlyStorageBufferBoundToSlot1: ...
+        ///     // Read-write storage textures and buffers have their own bind group.
+        ///     // Read-write storage textures go first, in SDL slot order.
+        ///     \@group(1) \@binding(0) var readWriteStorageTextureBoundToSlot0: ...
+        ///     \@group(1) \@binding(1) var readWriteStorageTextureBoundToSlot1: ...
+        ///     // Any read-write storage textures come next, in SDL slot order.
+        ///     \@group(1) \@binding(2) var&lt;storage, ...> readWriteStorageBufferBoundToSlot0: ...
+        ///     \@group(1) \@binding(3) var&lt;storage, ...> readWriteStorageBufferBoundToSlot1: ...
+        ///     // Any uniform buffers are in their own set, in SDL slot order.
+        ///     \@group(2) \@binding(0) var&lt;uniform> uniformBufferBoundToSlot0: ...
+        ///     \@group(2) \@binding(1) var&lt;uniform> uniformBufferBoundToSlot1: ...
+        /// </code>
+        /// <para>---</para>
         /// <para>There are optional properties that can be provided through <c>props</c>. These are the supported properties:</para>
         /// <list type="bullet">
         /// <item><description><see cref="CSDL.Props.GPUComputepipelineCreateNameString">GPUComputepipelineCreateNameString</see>: a name that can be displayed in debugging tools.</description></item>
@@ -578,6 +613,7 @@ namespace CSDL.Internal.Docs {
         /// <item><description>"vulkan": <c>CategoryGPU#vulkan</c></description></item>
         /// <item><description>"direct3d12": <c>CategoryGPU#d3d12</c></description></item>
         /// <item><description>"metal": <c>CategoryGPU#metal</c></description></item>
+        /// <item><description>"webgpu": <c>CategoryGPU#webgpu</c></description></item>
         /// <item><description>NULL: let SDL pick the optimal driver</description></item>
         /// </list>
         /// </remarks>
@@ -777,6 +813,33 @@ namespace CSDL.Internal.Docs {
         /// 
         /// </code>
         /// <para>---</para>
+        /// <para>**WGSL (WebGPU Shading Language)**</para>
+        /// <para>For vertex shaders, use: - Group 0 for samplers, storage textures, and storage buffers - Group 1 for uniform data</para>
+        /// <para>For fragment shaders, use: - Group 2 for samplers, storage textures, and storage buffers - Group 3 for uniform data</para>
+        /// <para>The first resource in a given set must have a <c>binding</c> of 0. Additional resources must appear at consecutive bindings (1, 2, etc), leaving no gaps in the set.</para>
+        /// <para>All sampled textures must come first in the binding order, followed by their associated sampler, in order of how they are bound via <c>SDL_BindGPU*Samplers()</c>.</para>
+        /// <para>All storage textures must come after all samplers and sampled textures in the binding order, in order of how they are bound via <c>SDL_Bind*StorageTextures()</c>.</para>
+        /// <para>All storage buffers must come after all storage textures in the binding order, in order of how they are bound via <c>SDL_Bind*StorageBuffers()</c>.</para>
+        /// <para>Note that WebGPU has... odd alignment rules. All types must be aligned to a power of two, but can be any size. Consult the <a href="https://www.w3.org/TR/WGSL/#alignment-and-size">WebGPU spec</a> for more.</para>
+        /// <para>**Example**</para>
+        /// <para>If a vertex shader binds 2 samplers, 2 storage textures, 2 storage buffers, and 2 uniform buffers, its binding layout should look like this:</para>
+        /// <code language="wgsl">
+        ///     // Sampled textures come first, followed by the sampler, in SDL slot order.
+        ///     \@group(0) \@binding(0) var sampledTextureBoundToSlot0: ...
+        ///     \@group(0) \@binding(1) var samplerBoundToSlot0: sampler
+        ///     \@group(0) \@binding(2) var sampledTextureBoundToSlot1: ...
+        ///     \@group(0) \@binding(3) var samplerBoundToSlot1: sampler
+        ///     // Any storage textures come next, in SDL slot order.
+        ///     \@group(0) \@binding(4) var storageTextureBoundToSlot0: ...
+        ///     \@group(0) \@binding(5) var storageTextureBoundToSlot1: ...
+        ///     // Any storage buffers come next, in SDL slot order.
+        ///     \@group(0) \@binding(6) var&lt;storage, ...> storageBufferBoundToSlot0: ...
+        ///     \@group(0) \@binding(7) var&lt;storage, ...> storageBufferBoundToSlot1: ...
+        ///     // Any uniform buffers are in their own set, in SDL slot order.
+        ///     \@group(1) \@binding(0) var&lt;uniform> uniformBufferBoundToSlot0: ...
+        ///     \@group(1) \@binding(1) var&lt;uniform> uniformBufferBoundToSlot1: ...
+        /// </code>
+        /// <para>---</para>
         /// <para>Shader semantics other than system-value semantics do not matter in D3D12. For ease of use, the SDL implementation assumes that non system-value semantics will all be <c>TEXCOORD</c>. If you are using HLSL as the shader source language, your vertex semantics should start at <c>TEXCOORD0</c> and increment like so: <c>TEXCOORD1</c>, <c>TEXCOORD2</c>, etc.</para>
         /// <para>If you wish to change the semantic prefix to something other than <c>TEXCOORD</c> you can use <see cref="CSDL.Props.GPUDeviceCreateD3D12SemanticNameString">GPUDeviceCreateD3D12SemanticNameString</see> with <see cref="CSDL.GPU.GPUDevice(GPUDeviceProperties)">GPUDevice(GPUDeviceProperties)</see>.</para>
         /// <para>There are optional properties that can be provided through <c>props</c>. These are the supported properties:</para>
@@ -916,6 +979,7 @@ namespace CSDL.Internal.Docs {
         /// </summary>
         /// <remarks>
         /// <para>This data is not guaranteed to be copied until the command buffer fence is signaled.</para>
+        /// <para>**WARNING**: On some older/integrated hardware, Direct3D 12 requires texture data row pitch to be 256 byte aligned, and offsets to be aligned to 512 bytes. If they are not, SDL will make a temporary copy of the data that is properly aligned, but this adds overhead to the transfer process. Apps can avoid this by aligning their data appropriately, or using a different GPU backend than Direct3D 12.</para>
         /// </remarks>
         /// <param name="copy_pass">a copy pass handle.</param>
         /// <param name="source">the source texture region.</param>
@@ -929,7 +993,7 @@ namespace CSDL.Internal.Docs {
         /// </summary>
         /// <remarks>
         /// <para>You must not call this function before binding a graphics pipeline.</para>
-        /// <para>Note that the <c>first_vertex</c> and <c>first_instance</c> parameters are NOT compatible with built-in vertex/instance ID variables in shaders (for example, SV_VertexID); GPU APIs and shader languages do not define these built-in variables consistently, so if your shader depends on them, the only way to keep behavior consistent and portable is to always pass 0 for the correlating parameter in the draw calls.</para>
+        /// <para>Note that the <c>first_offset</c> and <c>first_instance</c> parameters are NOT compatible with built-in vertex/instance ID variables in shaders (for example, SV_VertexID); GPU APIs and shader languages do not define these built-in variables consistently, so if your shader depends on them, the only way to keep behavior consistent and portable is to always pass 0 for the correlating parameter in the draw calls.</para>
         /// </remarks>
         /// <param name="render_pass">a render pass handle.</param>
         /// <param name="num_indices">the number of indices to draw per instance.</param>
@@ -1140,7 +1204,7 @@ namespace CSDL.Internal.Docs {
         /// </summary>
         /// <remarks>
         /// <para>The GPU drivers are presented in the order in which they are normally checked during initialization.</para>
-        /// <para>The names of drivers are all simple, low-ASCII identifiers, like "vulkan", "metal" or "direct3d12". These never have Unicode characters, and are not meant to be proper names.</para>
+        /// <para>The names of drivers are all simple, low-ASCII identifiers, like "vulkan", "metal", "direct3d12", or "webgpu". These never have Unicode characters, and are not meant to be proper names.</para>
         /// </remarks>
         /// <param name="index">the index of a GPU driver.</param>
         /// <returns>
@@ -1292,6 +1356,7 @@ namespace CSDL.Internal.Docs {
         /// </summary>
         /// <remarks>
         /// <para>You must unmap the transfer buffer before encoding upload commands using <see cref="CSDL.GPU.GPUTransferBuffer.Unmap">Unmap</see>. The memory is owned by the graphics driver - do NOT call <see cref="CSDL.Memory.Free">Free</see> on the returned pointer.</para>
+        /// <para>Note that for the WebGPU backend, mapping download buffers is a very expensive procedure. Mapping download buffers with the WebGPU backend is strongly discouraged.</para>
         /// </remarks>
         /// <param name="device">a GPU context.</param>
         /// <param name="transfer_buffer">a transfer buffer.</param>
@@ -1681,6 +1746,7 @@ namespace CSDL.Internal.Docs {
         /// <remarks>
         /// <para>The upload occurs on the GPU timeline. You may assume that the upload has finished in subsequent commands.</para>
         /// <para>You must align the data in the transfer buffer to a multiple of the texel size of the texture format.</para>
+        /// <para>**WARNING**: On some older/integrated hardware, Direct3D 12 requires texture data row pitch to be 256 byte aligned, and offsets to be aligned to 512 bytes. If they are not, SDL will make a temporary copy of the data that is properly aligned, but this adds overhead to the transfer process. Apps can avoid this by aligning their data appropriately, or using a different GPU backend than Direct3D 12. Note that the WebGPU backend inherits Direct3D's 256-byte BPR alignment rules, and therefore also presents the same behaviour.</para>
         /// </remarks>
         /// <param name="copy_pass">a copy pass handle.</param>
         /// <param name="source">the source transfer buffer with image layout information.</param>
@@ -1698,6 +1764,7 @@ namespace CSDL.Internal.Docs {
         /// <para>This function can fill the swapchain texture handle with NULL in certain cases, for example if the window is minimized. This is not an error. You should always make sure to check whether the pointer is NULL before actually using it.</para>
         /// <para>The swapchain texture is managed by the implementation and must not be freed by the user. You MUST NOT call this function from any thread other than the one that created the window.</para>
         /// <para>The swapchain texture is write-only and cannot be used as a sampler or for another reading operation.</para>
+        /// <para>**WARNING**: WebGPU has an edge case in which mapping a transfer buffer destroys any currently acquired swapchain textures! Always remember to acquire your swapchain texture AFTER you've mapped your transfer buffers!</para>
         /// </remarks>
         /// <param name="command_buffer">a command buffer.</param>
         /// <param name="window">a window that has been claimed.</param>

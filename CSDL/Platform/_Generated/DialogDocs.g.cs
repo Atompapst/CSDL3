@@ -16,7 +16,7 @@ namespace CSDL.Internal.Docs {
         /// <item><description><see cref="CSDL.Props.FileDialogFiltersPointer">FileDialogFiltersPointer</see>: a pointer to a list of <see cref="CSDL.DialogFileFilter">DialogFileFilter</see> structs, which will be used as filters for file-based selections. Ignored if the dialog is an "Open Folder" dialog. If non-NULL, the array of filters must remain valid at least until the callback is invoked.</description></item>
         /// <item><description><see cref="CSDL.Props.FileDialogNfiltersNumber">FileDialogNfiltersNumber</see>: the number of filters in the array of filters, if it exists.</description></item>
         /// <item><description><see cref="CSDL.Props.FileDialogWindowPointer">FileDialogWindowPointer</see>: the window that the dialog should be modal for.</description></item>
-        /// <item><description><see cref="CSDL.Props.FileDialogLocationString">FileDialogLocationString</see>: the default folder or file to start the dialog at.</description></item>
+        /// <item><description><see cref="CSDL.Props.FileDialogLocationString">FileDialogLocationString</see>: the default folder or file to start the dialog at. A location ending in a path separator is a folder; otherwise the dialog starts in the folder before the last separator, with the rest as the default file name. For <see cref="CSDL.FileDialogType.Openfolder">Openfolder</see>, the location is always a folder.</description></item>
         /// <item><description><see cref="CSDL.Props.FileDialogManyBoolean">FileDialogManyBoolean</see>: true to allow the user to select more than one entry.</description></item>
         /// <item><description><see cref="CSDL.Props.FileDialogTitleString">FileDialogTitleString</see>: the title for the dialog.</description></item>
         /// <item><description><see cref="CSDL.Props.FileDialogAcceptString">FileDialogAcceptString</see>: the label that the accept button should have.</description></item>
@@ -54,7 +54,7 @@ namespace CSDL.Internal.Docs {
         /// <param name="window">the window that the dialog should be modal for, may be NULL. Not all platforms support this option.</param>
         /// <param name="filters">a list of filters, may be NULL. Not all platforms support this option, and platforms that do support it may allow the user to ignore the filters. If non-NULL, it must remain valid at least until the callback is invoked.</param>
         /// <param name="nfilters">the number of filters. Ignored if filters is NULL.</param>
-        /// <param name="default_location">the default folder or file to start the dialog at, may be NULL. Not all platforms support this option.</param>
+        /// <param name="default_location">the default folder or file to start the dialog at, may be NULL to use the platform default. A location ending in a path separator is a folder; otherwise the dialog starts in the folder before the last separator, with the rest as the default file name. Not all platforms support this option.</param>
         /// <param name="allow_many">if non-zero, the user will be allowed to select multiple entries. Not all platforms support this option.</param>
         /// <threadsafety>This function should be called only from the main thread. The callback may be invoked from the same thread or from a different one, depending on the OS's constraints.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
@@ -79,7 +79,7 @@ namespace CSDL.Internal.Docs {
         /// <param name="callback">a function pointer to be invoked when the user selects a file and accepts, or cancels the dialog, or an error occurs.</param>
         /// <param name="userdata">an optional pointer to pass extra data to the callback when it will be invoked.</param>
         /// <param name="window">the window that the dialog should be modal for, may be NULL. Not all platforms support this option.</param>
-        /// <param name="default_location">the default folder or file to start the dialog at, may be NULL. Not all platforms support this option.</param>
+        /// <param name="default_location">the default folder to start the dialog at, may be NULL to use the platform default. Not all platforms support this option.</param>
         /// <param name="allow_many">if non-zero, the user will be allowed to select multiple entries. Not all platforms support this option.</param>
         /// <threadsafety>This function should be called only from the main thread. The callback may be invoked from the same thread or from a different one, depending on the OS's constraints.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
@@ -105,7 +105,7 @@ namespace CSDL.Internal.Docs {
         /// <param name="window">the window that the dialog should be modal for, may be NULL. Not all platforms support this option.</param>
         /// <param name="filters">a list of filters, may be NULL. Not all platforms support this option, and platforms that do support it may allow the user to ignore the filters. If non-NULL, it must remain valid at least until the callback is invoked.</param>
         /// <param name="nfilters">the number of filters. Ignored if filters is NULL.</param>
-        /// <param name="default_location">the default folder or file to start the dialog at, may be NULL. Not all platforms support this option.</param>
+        /// <param name="default_location">the default folder or file to start the dialog at, may be NULL to use the platform default. A location ending in a path separator is a folder; otherwise the dialog starts in the folder before the last separator, with the rest as the default file name. Not all platforms support this option.</param>
         /// <threadsafety>This function should be called only from the main thread. The callback may be invoked from the same thread or from a different one, depending on the OS's constraints.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_ShowSaveFileDialog">SDL_ShowSaveFileDialog</seealso></SDLWiki>

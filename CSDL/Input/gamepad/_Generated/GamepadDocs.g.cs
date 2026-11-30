@@ -705,6 +705,7 @@ namespace CSDL.Internal.Docs {
         /// <para>These properties are shared with the underlying joystick object.</para>
         /// <para>The following read-only properties are provided by SDL:</para>
         /// <list type="bullet">
+        /// <item><description><see cref="CSDL.Props.GamepadContainerIDString">GamepadContainerIDString</see>: a string identifying the container for this gamepad, if available. This can be compared with <see cref="CSDL.Props.AudioDeviceContainerIDString">AudioDeviceContainerIDString</see> to find associated audio devices.</description></item>
         /// <item><description><see cref="CSDL.Props.GamepadCapMonoLedBoolean">GamepadCapMonoLedBoolean</see>: true if this gamepad has an LED that has adjustable brightness</description></item>
         /// <item><description><see cref="CSDL.Props.GamepadCapRGBLedBoolean">GamepadCapRGBLedBoolean</see>: true if this gamepad has an LED that has adjustable color</description></item>
         /// <item><description><see cref="CSDL.Props.GamepadCapPlayerLedBoolean">GamepadCapPlayerLedBoolean</see>: true if this gamepad has a player LED</description></item>

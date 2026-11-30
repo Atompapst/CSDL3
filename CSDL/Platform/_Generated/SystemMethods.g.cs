@@ -60,6 +60,9 @@ namespace CSDL {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_IsDeXMode"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool IsDeXMode();
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_IsGooglePlayOnPC"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool IsGooglePlayOnPC();
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_IsPhone"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool IsPhone();
 

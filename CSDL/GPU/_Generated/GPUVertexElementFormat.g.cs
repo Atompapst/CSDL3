@@ -44,5 +44,6 @@ namespace CSDL.GPU {
         USHORT4Norm,
         Half2,
         Half4,
+        R10G10B10A2Unorm,
     }
 }

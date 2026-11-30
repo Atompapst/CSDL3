@@ -61,6 +61,12 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Audio.PlaybackDeviceInfo.Properties">Properties</see> for details.</para>
         /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_AUDIO_DEVICE_CONTAINER_ID_STRING">SDL_PROP_AUDIO_DEVICE_CONTAINER_ID_STRING</seealso></SDLWiki>
+        public const string AudioDeviceContainerIDString = "SDL.audio.device.container_id";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Audio.PlaybackDeviceInfo.Properties">Properties</see> for details.</para>
+        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_AUDIO_DEVICE_UNIQUE_ID_STRING">SDL_PROP_AUDIO_DEVICE_UNIQUE_ID_STRING</seealso></SDLWiki>
         public const string AudioDeviceUniqueIDString = "SDL.audio.device.unique_id";
 
@@ -140,31 +146,37 @@ namespace CSDL {
         /// <para>Please refer to <see cref="CSDL.Input.GamepadDevice.Properties">Properties</see> for details.</para>
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GAMEPAD_CAP_MONO_LED_BOOLEAN">SDL_PROP_GAMEPAD_CAP_MONO_LED_BOOLEAN</seealso></SDLWiki>
-        public const string GamepadCapMonoLedBoolean = "SDL_PROP_GAMEPAD_CAP_MONO_LED_BOOLEAN";
+        public const string GamepadCapMonoLedBoolean = "SDL.joystick.cap.mono_led";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Input.GamepadDevice.Properties">Properties</see> for details.</para>
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GAMEPAD_CAP_PLAYER_LED_BOOLEAN">SDL_PROP_GAMEPAD_CAP_PLAYER_LED_BOOLEAN</seealso></SDLWiki>
-        public const string GamepadCapPlayerLedBoolean = "SDL_PROP_GAMEPAD_CAP_PLAYER_LED_BOOLEAN";
+        public const string GamepadCapPlayerLedBoolean = "SDL.joystick.cap.player_led";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Input.GamepadDevice.Properties">Properties</see> for details.</para>
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN">SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN</seealso></SDLWiki>
-        public const string GamepadCapRGBLedBoolean = "SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN";
+        public const string GamepadCapRGBLedBoolean = "SDL.joystick.cap.rgb_led";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Input.GamepadDevice.Properties">Properties</see> for details.</para>
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN">SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN</seealso></SDLWiki>
-        public const string GamepadCapRumbleBoolean = "SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN";
+        public const string GamepadCapRumbleBoolean = "SDL.joystick.cap.rumble";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Input.GamepadDevice.Properties">Properties</see> for details.</para>
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN">SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN</seealso></SDLWiki>
-        public const string GamepadCapTriggerRumbleBoolean = "SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN";
+        public const string GamepadCapTriggerRumbleBoolean = "SDL.joystick.cap.trigger_rumble";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Input.GamepadDevice.Properties">Properties</see> for details.</para>
+        /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GAMEPAD_CONTAINER_ID_STRING">SDL_PROP_GAMEPAD_CONTAINER_ID_STRING</seealso></SDLWiki>
+        public const string GamepadContainerIDString = "SDL.joystick.container_id";
 
         /// <summary>
         /// <para>The path to an image to be used as the header icon for system notifications on some platforms.</para>
@@ -657,6 +669,12 @@ namespace CSDL {
         public const string JoystickCapTriggerRumbleBoolean = "SDL.joystick.cap.trigger_rumble";
 
         /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Input.JoystickDevice.Properties">Properties</see> for details.</para>
+        /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_JOYSTICK_CONTAINER_ID_STRING">SDL_PROP_JOYSTICK_CONTAINER_ID_STRING</seealso></SDLWiki>
+        public const string JoystickContainerIDString = "SDL.joystick.container_id";
+
+        /// <summary>
         /// <para>A generic property for naming things.</para>
         /// </summary>
         /// <remarks>
@@ -780,14 +798,32 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Renderer(RendererCreateProperties)">Renderer(RendererCreateProperties)</see> for details.</para>
         /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXBC_BOOLEAN">SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXBC_BOOLEAN</seealso></SDLWiki>
+        public const string RendererCreateGPUShadersDxbcBoolean = "SDL.renderer.create.gpu.shaders_dxbc";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Video.Renderer(RendererCreateProperties)">Renderer(RendererCreateProperties)</see> for details.</para>
+        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN">SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN</seealso></SDLWiki>
         public const string RendererCreateGPUShadersDxilBoolean = "SDL.renderer.create.gpu.shaders_dxil";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Renderer(RendererCreateProperties)">Renderer(RendererCreateProperties)</see> for details.</para>
         /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_RENDERER_CREATE_GPU_SHADERS_METALLIB_BOOLEAN">SDL_PROP_RENDERER_CREATE_GPU_SHADERS_METALLIB_BOOLEAN</seealso></SDLWiki>
+        public const string RendererCreateGPUShadersMetallibBoolean = "SDL.renderer.create.gpu.shaders_metallib";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Video.Renderer(RendererCreateProperties)">Renderer(RendererCreateProperties)</see> for details.</para>
+        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_RENDERER_CREATE_GPU_SHADERS_MSL_BOOLEAN">SDL_PROP_RENDERER_CREATE_GPU_SHADERS_MSL_BOOLEAN</seealso></SDLWiki>
         public const string RendererCreateGPUShadersMslBoolean = "SDL.renderer.create.gpu.shaders_msl";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Video.Renderer(RendererCreateProperties)">Renderer(RendererCreateProperties)</see> for details.</para>
+        /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_RENDERER_CREATE_GPU_SHADERS_PRIVATE_BOOLEAN">SDL_PROP_RENDERER_CREATE_GPU_SHADERS_PRIVATE_BOOLEAN</seealso></SDLWiki>
+        public const string RendererCreateGPUShadersPrivateBoolean = "SDL.renderer.create.gpu.shaders_private";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Renderer(RendererCreateProperties)">Renderer(RendererCreateProperties)</see> for details.</para>
@@ -1098,6 +1134,12 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Input.Keyboards.StartTextInput">StartTextInput</see> for details.</para>
         /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TEXTINPUT_KEYBOARD_MARGIN_NUMBER">SDL_PROP_TEXTINPUT_KEYBOARD_MARGIN_NUMBER</seealso></SDLWiki>
+        public const string TextinputKeyboardMarginNumber = "SDL.textinput.keyboard_margin";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Input.Keyboards.StartTextInput">StartTextInput</see> for details.</para>
+        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TEXTINPUT_MAX_LENGTH_NUMBER">SDL_PROP_TEXTINPUT_MAX_LENGTH_NUMBER</seealso></SDLWiki>
         public const string TextinputMaxLengthNumber = "SDL.textinput.max_length";
 
@@ -1350,6 +1392,12 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Renderer.CreateTextureWithProperties">CreateTextureWithProperties</see> for details.</para>
         /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_UV_NUMBER">SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_UV_NUMBER</seealso></SDLWiki>
+        public const string TextureCreateVulkanTextureUvNumber = "SDL.texture.create.vulkan.texture_uv";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Video.Renderer.CreateTextureWithProperties">CreateTextureWithProperties</see> for details.</para>
+        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_U_NUMBER">SDL_PROP_TEXTURE_CREATE_VULKAN_TEXTURE_U_NUMBER</seealso></SDLWiki>
         public const string TextureCreateVulkanTextureUNumber = "SDL.texture.create.vulkan.texture_u";
 
@@ -1556,6 +1604,12 @@ namespace CSDL {
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TEXTURE_VULKAN_TEXTURE_NUMBER">SDL_PROP_TEXTURE_VULKAN_TEXTURE_NUMBER</seealso></SDLWiki>
         public const string TextureVulkanTextureNumber = "SDL.texture.vulkan.texture";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Video.Texture.Properties">Properties</see> for details.</para>
+        /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TEXTURE_VULKAN_TEXTURE_UV_NUMBER">SDL_PROP_TEXTURE_VULKAN_TEXTURE_UV_NUMBER</seealso></SDLWiki>
+        public const string TextureVulkanTextureUvNumber = "SDL.texture.vulkan.texture_uv";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Texture.Properties">Properties</see> for details.</para>
@@ -1802,6 +1856,12 @@ namespace CSDL {
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_CREATE_MOUSE_GRABBED_BOOLEAN">SDL_PROP_WINDOW_CREATE_MOUSE_GRABBED_BOOLEAN</seealso></SDLWiki>
         public const string WindowCreateMouseGrabbedBoolean = "SDL.window.create.mouse_grabbed";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.Video.Window(WindowCreateProperties)">Window(WindowCreateProperties)</see> for details.</para>
+        /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_CREATE_MOUSE_PASSTHROUGH_BOOLEAN">SDL_PROP_WINDOW_CREATE_MOUSE_PASSTHROUGH_BOOLEAN</seealso></SDLWiki>
+        public const string WindowCreateMousePassthroughBoolean = "SDL.window.create.mouse_passthrough";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Window(WindowCreateProperties)">Window(WindowCreateProperties)</see> for details.</para>

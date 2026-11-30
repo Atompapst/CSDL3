@@ -435,6 +435,7 @@ namespace CSDL.Internal.Docs {
         /// <remarks>
         /// <para>The following read-only properties are provided by SDL:</para>
         /// <list type="bullet">
+        /// <item><description><see cref="CSDL.Props.JoystickContainerIDString">JoystickContainerIDString</see>: a string identifying the container for this joystick, if available.</description></item>
         /// <item><description><see cref="CSDL.Props.JoystickCapMonoLedBoolean">JoystickCapMonoLedBoolean</see>: true if this joystick has an LED that has adjustable brightness</description></item>
         /// <item><description><see cref="CSDL.Props.JoystickCapRGBLedBoolean">JoystickCapRGBLedBoolean</see>: true if this joystick has an LED that has adjustable color</description></item>
         /// <item><description><see cref="CSDL.Props.JoystickCapPlayerLedBoolean">JoystickCapPlayerLedBoolean</see>: true if this joystick has a player LED</description></item>

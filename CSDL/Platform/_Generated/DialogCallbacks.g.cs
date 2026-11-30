@@ -24,7 +24,7 @@ namespace CSDL {
     /// <item><description>A pointer to non-<c>NULL</c>, the user chose one or more files. The argument is a null-terminated array of pointers to UTF-8 encoded strings, each containing a path.</description></item>
     /// </list>
     /// <para>The filelist argument should not be freed; it will automatically be freed when the callback returns.</para>
-    /// <para>The filter argument is the index of the filter that was selected, or -1 if no filter was selected or if the platform or method doesn't support fetching the selected filter.</para>
+    /// <para>The filter argument is the index of the filter that was selected, or -1 if no filter was selected, the dialog was canceled, or if the platform or method doesn't support fetching the selected filter.</para>
     /// <para>In Android, the <c>filelist</c> are <c>content://</c> URIs. They should be opened using <see cref="CSDL.File.IOStream(string,string)">IOStream(string,string)</see> with appropriate modes. This applies both to open and save file dialog.</para>
     /// </remarks>
     /// <version>

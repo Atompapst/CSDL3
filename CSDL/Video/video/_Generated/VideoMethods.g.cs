@@ -327,6 +327,9 @@ namespace CSDL.Video {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetWindowMouseGrab"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetWindowMouseGrab(NativePtr<CSDL.Opaque.SdlWindow> window, CBool grabbed);
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetWindowMousePassthrough"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool SetWindowMousePassthrough(NativePtr<CSDL.Opaque.SdlWindow> window, CBool passthrough);
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetWindowMouseRect"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetWindowMouseRect(NativePtr<CSDL.Opaque.SdlWindow> window, in CSDL.Video.Rect rect);
 

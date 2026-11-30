@@ -128,6 +128,8 @@ namespace CSDL.Internal.Docs {
         /// <remarks>
         /// <para>Tell the operating system that the application is offering clipboard data for each of the provided mime-types. Once another application requests the data the callback function will be called, allowing it to generate and respond with the data for the requested mime-type.</para>
         /// <para>The size of text data does not include any terminator, and the text does not need to be null-terminated (e.g., you can directly copy a portion of a document).</para>
+        /// <para>When the function returns success, the data passed to the function should remain valid until the cleanup callback is invoked. If no cleanup callback was provided, then the data should remain valid until the clipboard is cleared with <see cref="CSDL.Video.Clipboard.ClearData">ClearData</see>, or a subsequent successful call to <see cref="SetClipboardData"/> replaces the existing clipboard data.</para>
+        /// <para>On failure, the passed cleanup callback will be called, and no references to the data passed to the function are kept.</para>
         /// </remarks>
         /// <param name="callback">a function pointer to the function that provides the clipboard data.</param>
         /// <param name="cleanup">a function pointer to the function that cleans up the clipboard data.</param>

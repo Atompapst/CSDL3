@@ -23,6 +23,7 @@ namespace CSDL {
             public const string AndroidTrapBackButton = "SDL_ANDROID_TRAP_BACK_BUTTON";
             public const string AppleTvControllerUiEvents = "SDL_APPLE_TV_CONTROLLER_UI_EVENTS";
             public const string AppleTvRemoteAllowRotation = "SDL_APPLE_TV_REMOTE_ALLOW_ROTATION";
+            public const string AppleTvRemoteSwipeGestures = "SDL_APPLE_TV_REMOTE_SWIPE_GESTURES";
             public const string AppID = "SDL_APP_ID";
             public const string AppName = "SDL_APP_NAME";
             public const string Assert = "SDL_ASSERT";
@@ -50,6 +51,7 @@ namespace CSDL {
             public const string BmpSaveLegacyFormat = "SDL_BMP_SAVE_LEGACY_FORMAT";
             public const string CameraDriver = "SDL_CAMERA_DRIVER";
             public const string CPUFeatureMask = "SDL_CPU_FEATURE_MASK";
+            public const string DbusPreferPortals = "SDL_DBUS_PREFER_PORTALS";
             public const string DisplayUsableBounds = "SDL_DISPLAY_USABLE_BOUNDS";
             public const string DosAllowDirectFramebuffer = "SDL_DOS_ALLOW_DIRECT_FRAMEBUFFER";
             public const string EGLLibrary = "SDL_EGL_LIBRARY";
@@ -87,6 +89,8 @@ namespace CSDL {
             public const string JoystickAllowBackgroundEvents = "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS";
             public const string JoystickArcadestickDevices = "SDL_JOYSTICK_ARCADESTICK_DEVICES";
             public const string JoystickArcadestickDevicesExcluded = "SDL_JOYSTICK_ARCADESTICK_DEVICES_EXCLUDED";
+            public const string JoystickAsync = "SDL_JOYSTICK_ASYNC";
+            public const string JoystickAsyncUpdateInterval = "SDL_JOYSTICK_ASYNC_UPDATE_INTERVAL";
             public const string JoystickBlacklistDevices = "SDL_JOYSTICK_BLACKLIST_DEVICES";
             public const string JoystickBlacklistDevicesExcluded = "SDL_JOYSTICK_BLACKLIST_DEVICES_EXCLUDED";
             public const string JoystickDevice = "SDL_JOYSTICK_DEVICE";
@@ -222,6 +226,7 @@ namespace CSDL {
             public const string ShutdownDbusOnQuit = "SDL_SHUTDOWN_DBUS_ON_QUIT";
             public const string StorageTitleDriver = "SDL_STORAGE_TITLE_DRIVER";
             public const string StorageUserDriver = "SDL_STORAGE_USER_DRIVER";
+            public const string TextinputKeyboardMargin = "SDL_TEXTINPUT_KEYBOARD_MARGIN";
             public const string ThreadForceRealtimeTimeCritical = "SDL_THREAD_FORCE_REALTIME_TIME_CRITICAL";
             public const string ThreadPriorityPolicy = "SDL_THREAD_PRIORITY_POLICY";
             public const string TimerResolution = "SDL_TIMER_RESOLUTION";
@@ -234,6 +239,7 @@ namespace CSDL {
             public const string VideoDriver = "SDL_VIDEO_DRIVER";
             public const string VideoDummySaveFrames = "SDL_VIDEO_DUMMY_SAVE_FRAMES";
             public const string VideoEGLAllowGetdisplayFallback = "SDL_VIDEO_EGL_ALLOW_GETDISPLAY_FALLBACK";
+            public const string VideoEGLSwapTearingHint = "SDL_VIDEO_EGL_SWAP_TEARING_HINT";
             public const string VideoForceEGL = "SDL_VIDEO_FORCE_EGL";
             public const string VideoMacFullscreenMenuVisibility = "SDL_VIDEO_MAC_FULLSCREEN_MENU_VISIBILITY";
             public const string VideoMacFullscreenSpaces = "SDL_VIDEO_MAC_FULLSCREEN_SPACES";
@@ -436,6 +442,22 @@ namespace CSDL {
         public static Hint AppleTvRemoteAllowRotation => For(Names.AppleTvRemoteAllowRotation);
 
         /// <summary>
+        /// <para>A variable controlling whether the Apple TV remote's touchpad swipe gesture recognizers are installed.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>On tvOS SDL installs UISwipeGestureRecognizers so that swipes on the remote's touchpad generate arrow-key events, which is convenient for apps that do not process touch directly. These recognizers cancel the underlying touches when they fire, which interferes with apps that implement their own handling of the remote touchpad's touch events.</para>
+        /// <para>The variable can be set to the following values:</para>
+        /// <list type="bullet">
+        /// <item><description>"0": The swipe gesture recognizers are not installed; raw touch events are delivered without being cancelled.</description></item>
+        /// <item><description>"1": The swipe gesture recognizers are installed. (default)</description></item>
+        /// </list>
+        /// <para>This hint should be set before a window is created.</para>
+        /// </remarks>
+        /// <since>This hint is available since SDL 3.5.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_APPLE_TV_REMOTE_SWIPE_GESTURES">SDL_HINT_APPLE_TV_REMOTE_SWIPE_GESTURES</seealso></SDLWiki>
+        public static Hint AppleTvRemoteSwipeGestures => For(Names.AppleTvRemoteSwipeGestures);
+
+        /// <summary>
         /// <para>A variable setting the app ID string.</para>
         /// </summary>
         /// <remarks>
@@ -540,7 +562,7 @@ namespace CSDL {
         /// <para>A variable controlling the default audio channel count.</para>
         /// </summary>
         /// <remarks>
-        /// <para>If the application doesn't specify the audio channel count when opening the device, this hint can be used to specify a default channel count that will be used. This defaults to "1" for recording and "2" for playback devices.</para>
+        /// <para>If the application doesn't specify the audio channel count when opening the device, this hint can be used to specify a default channel count that will be used. If the application didn't specify and this hint isn't set, SDL will choose a reasonable value.</para>
         /// <para>This hint should be set before an audio device is opened.</para>
         /// </remarks>
         /// <since>This hint is available since SDL 3.2.0</since>
@@ -703,7 +725,7 @@ namespace CSDL {
         /// <para>A variable controlling the default audio format.</para>
         /// </summary>
         /// <remarks>
-        /// <para>If the application doesn't specify the audio format when opening the device, this hint can be used to specify a default format that will be used.</para>
+        /// <para>If the application doesn't specify the audio format when opening the device, this hint can be used to specify a default format that will be used. If the application didn't specify and this hint isn't set, SDL will choose a reasonable value.</para>
         /// <para>The variable can be set to the following values:</para>
         /// <list type="bullet">
         /// <item><description>"U8": Unsigned 8-bit audio</description></item>
@@ -728,7 +750,7 @@ namespace CSDL {
         /// <para>A variable controlling the default audio frequency.</para>
         /// </summary>
         /// <remarks>
-        /// <para>If the application doesn't specify the audio frequency when opening the device, this hint can be used to specify a default frequency that will be used. This defaults to "44100".</para>
+        /// <para>If the application doesn't specify the audio frequency when opening the device, this hint can be used to specify a default frequency that will be used. If the application didn't specify and this hint isn't set, SDL will choose a reasonable value.</para>
         /// <para>This hint should be set before an audio device is opened.</para>
         /// </remarks>
         /// <since>This hint is available since SDL 3.2.0</since>
@@ -838,6 +860,23 @@ namespace CSDL {
         /// <since>This hint is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_CPU_FEATURE_MASK">SDL_HINT_CPU_FEATURE_MASK</seealso></SDLWiki>
         public static Hint CPUFeatureMask => For(Names.CPUFeatureMask);
+
+        /// <summary>
+        /// <para>A variable that controls whether D-Bus portal interfaces are preferred over non-portal interfaces.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>Some functionality in SDL (screensaver inhibition and notifications) uses D-Bus interfaces that have both a portal, and non-portal interface. When not running in a secure sandbox, SDL will first attempt to use the non-portal interface, then fall back to the portal interface if the former is unavailable. In a known secure sandbox environment, such as Flatpak or Snap, SDL will first attempt to use the portal interface. When enabled, this hint forces SDL to attempt using the portal interface first, even when not running in a known secure sandbox environment.</para>
+        /// <para>This is intended for debugging, and should not be enabled by default in shipping applications and games.</para>
+        /// <para>The variable can be set to the following values:</para>
+        /// <list type="bullet">
+        /// <item><description>"0": The appropriate interface will be auto-detected (default)</description></item>
+        /// <item><description>"1": Portal interfaces will be preferred, even when not running in a secure sandbox</description></item>
+        /// </list>
+        /// <para>This hint should be set before SDL is initialized.</para>
+        /// </remarks>
+        /// <since>This hint is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_DBUS_PREFER_PORTALS">SDL_HINT_DBUS_PREFER_PORTALS</seealso></SDLWiki>
+        public static Hint DbusPreferPortals => For(Names.DbusPreferPortals);
 
         /// <summary>
         /// <para>Override for <c>SDL_GetDisplayUsableBounds</c>.</para>
@@ -1378,6 +1417,35 @@ namespace CSDL {
         /// <since>This hint is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_ARCADESTICK_DEVICES_EXCLUDED">SDL_HINT_JOYSTICK_ARCADESTICK_DEVICES_EXCLUDED</seealso></SDLWiki>
         public static Hint JoystickArcadestickDevicesExcluded => For(Names.JoystickArcadestickDevicesExcluded);
+
+        /// <summary>
+        /// <para>A variable controlling whether a separate thread should be used for joystick detection and updates.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>If this is enabled, joystick initialization will return immediately. Connected joysticks and gamepads will not be immediately visible, they will come in as hotplug events in the background. <see cref="CSDL.Input.Joysticks.Update">Update</see> will also return immediately and joystick state will be updated asynchronously in the background. Joystick and gamepad events are delivered off the main thread.</para>
+        /// <para>If you enable this hint, you should not hold the joystick lock while quitting the joystick subsystem.</para>
+        /// <para>The variable can be set to the following values:</para>
+        /// <list type="bullet">
+        /// <item><description>"0": A separate thread is not used. (default)</description></item>
+        /// <item><description>"1": A separate thread is used for joystick updates.</description></item>
+        /// </list>
+        /// <para>This hint should be set before SDL is initialized.</para>
+        /// </remarks>
+        /// <since>This hint is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_ASYNC">SDL_HINT_JOYSTICK_ASYNC</seealso></SDLWiki>
+        public static Hint JoystickAsync => For(Names.JoystickAsync);
+
+        /// <summary>
+        /// <para>A variable controlling the polling interval for asynchronous joystick updates.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>If this hint is set to "-1" (the default), asynchronous joystick updates will be triggered when the event loop runs. Otherwise this value is the polling interval, in milliseconds, for asynchronous joystick updates.</para>
+        /// <para>Regardless of the value of this hint, you can trigger an update at a specific time using <see cref="CSDL.Input.Joysticks.Update">Update</see></para>
+        /// <para>This hint can be set anytime.</para>
+        /// </remarks>
+        /// <since>This hint is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_ASYNC_UPDATE_INTERVAL">SDL_HINT_JOYSTICK_ASYNC_UPDATE_INTERVAL</seealso></SDLWiki>
+        public static Hint JoystickAsyncUpdateInterval => For(Names.JoystickAsyncUpdateInterval);
 
         /// <summary>
         /// <para>A variable containing a list of devices that should not be considered joysticks.</para>
@@ -2356,13 +2424,13 @@ namespace CSDL {
         public static Hint JoystickRogChakram => For(Names.JoystickRogChakram);
 
         /// <summary>
-        /// <para>A variable controlling whether a separate thread should be used for handling joystick detection and raw input messages on Windows.</para>
+        /// <para>A variable controlling whether a separate thread should be used for handling joystick detection on Windows.</para>
         /// </summary>
         /// <remarks>
         /// <para>The variable can be set to the following values:</para>
         /// <list type="bullet">
         /// <item><description>"0": A separate thread is not used.</description></item>
-        /// <item><description>"1": A separate thread is used for handling raw input messages. (default)</description></item>
+        /// <item><description>"1": A separate thread is used for handling device change messages. (default)</description></item>
         /// </list>
         /// <para>This hint should be set before SDL is initialized.</para>
         /// </remarks>
@@ -3414,6 +3482,18 @@ namespace CSDL {
         public static Hint StorageUserDriver => For(Names.StorageUserDriver);
 
         /// <summary>
+        /// <para>A variable controlling the spacing between the on-screen keyboard and text input areas.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>This is the space, in window coordinates, to keep between the bottom of the text input area and the top of the on-screen keyboard when the view is moved to keep the text input area visible. This defaults to 0.</para>
+        /// <para>This hint sets the default value of <see cref="CSDL.Props.TextinputKeyboardMarginNumber">TextinputKeyboardMarginNumber</see>.</para>
+        /// <para>This hint should be set before calling <see cref="CSDL.Input.Keyboards.StartTextInput">StartTextInput</see> or <see cref="CSDL.Input.Keyboards.StartTextInput">StartTextInput</see>.</para>
+        /// </remarks>
+        /// <since>This hint is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_TEXTINPUT_KEYBOARD_MARGIN">SDL_HINT_TEXTINPUT_KEYBOARD_MARGIN</seealso></SDLWiki>
+        public static Hint TextinputKeyboardMargin => For(Names.TextinputKeyboardMargin);
+
+        /// <summary>
         /// <para>Specifies whether <see cref="CSDL.Threads.ThreadPriority.TimeCritical">TimeCritical</see> should be treated as realtime.</para>
         /// </summary>
         /// <remarks>
@@ -3598,6 +3678,24 @@ namespace CSDL {
         /// <since>This hint is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_VIDEO_EGL_ALLOW_GETDISPLAY_FALLBACK">SDL_HINT_VIDEO_EGL_ALLOW_GETDISPLAY_FALLBACK</seealso></SDLWiki>
         public static Hint VideoEGLAllowGetdisplayFallback => For(Names.VideoEGLAllowGetdisplayFallback);
+
+        /// <summary>
+        /// <para>Let EGL use more specific swapinterval hints.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>This hint is only used if the video subsystem is using EGL for OpenGL context management, and the EGL context supports the EGL_EXT_swap_tearing_hint extension. This lets the app specify the value for EGL_SWAP_TEARING_HINT_EXT in addition to the normal swap interval value.</para>
+        /// <para>Most apps should not set this hint. SDL will do the normal thing with standard calls to <see cref="CSDL.Video.GL.SwapInterval">SwapInterval</see> by default.</para>
+        /// <para>The variable can be set to one of the following values:</para>
+        /// <list type="bullet">
+        /// <item><description>"async": Use EGL_SWAP_TEARING_HINT_ASYNC_EXT.</description></item>
+        /// <item><description>"vsync": Use EGL_SWAP_TEARING_HINT_VSYNC_EXT.</description></item>
+        /// <item><description>"default": Use EGL_SWAP_TEARING_HINT_DEFAULT_EXT.</description></item>
+        /// </list>
+        /// <para>This hint should be set before calling <see cref="CSDL.Video.GL.SwapInterval">SwapInterval</see>.</para>
+        /// </remarks>
+        /// <since>This hint is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_VIDEO_EGL_SWAP_TEARING_HINT">SDL_HINT_VIDEO_EGL_SWAP_TEARING_HINT</seealso></SDLWiki>
+        public static Hint VideoEGLSwapTearingHint => For(Names.VideoEGLSwapTearingHint);
 
         /// <summary>
         /// <para>A variable controlling whether the OpenGL context should be created with EGL.</para>
