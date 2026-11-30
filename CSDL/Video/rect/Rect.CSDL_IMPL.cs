@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
+using System;
+
 namespace CSDL.Video {
 
     public partial struct Rect {
@@ -437,6 +439,13 @@ namespace CSDL.Video {
                         x = rectX2;
                         y = y1 + (int)((long)(y2 - y1) * (x - x1) / (x2 - x1));
                     }
+
+                    // The new point lies between the current endpoints. Clamp it there so
+                    // rounding near a corner can't push it back outside an edge it was
+                    // already clipped to, which would make this loop cycle forever.
+                    x = Math.Clamp(x, Math.Min(x1, x2), Math.Max(x1, x2));
+                    y = Math.Clamp(y, Math.Min(y1, y2), Math.Max(y1, y2));
+
                     x1 = x;
                     y1 = y;
                     outcode1 = ComputeOutCode(in rect, x, y);
@@ -454,6 +463,13 @@ namespace CSDL.Video {
                         x = rectX2;
                         y = y1 + (int)((long)(y2 - y1) * (x - x1) / (x2 - x1));
                     }
+
+                    // The new point lies between the current endpoints. Clamp it there so
+                    // rounding near a corner can't push it back outside an edge it was
+                    // already clipped to, which would make this loop cycle forever.
+                    x = Math.Clamp(x, Math.Min(x1, x2), Math.Max(x1, x2));
+                    y = Math.Clamp(y, Math.Min(y1, y2), Math.Max(y1, y2));
+
                     x2 = x;
                     y2 = y;
                     outcode2 = ComputeOutCode(in rect, x, y);
