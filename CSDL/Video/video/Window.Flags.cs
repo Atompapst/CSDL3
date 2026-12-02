@@ -111,6 +111,17 @@ namespace CSDL.Video {
             }
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowMousePassthrough"/>
+        public bool MousePassthrough {
+            get => _flags.HasFlag(WindowFlags.MousePassthrough);
+            set {
+                if (SDL.SetWindowMousePassthrough(Handle, value).LogIfFalse()) {
+                    if (value) _flags |= WindowFlags.MousePassthrough;
+                    else _flags &= ~WindowFlags.MousePassthrough;
+                }
+            }
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowMouseGrab"/>
         public bool MouseGrab {
             get => GetWindowMouseGrab();

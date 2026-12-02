@@ -16,6 +16,13 @@ namespace CSDL.File {
             return SDL.GetPrefPath(org, app).ToUtf8StringAndFree();
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Filesystem.GetCachePath"/>
+        public static string? GetCachePath(string org, string app) {
+            Error.ThrowIfNullOrWhiteSpace(org, nameof(org), nameof(SDL.GetCachePath));
+            Error.ThrowIfNullOrWhiteSpace(app, nameof(app), nameof(SDL.GetCachePath));
+            return SDL.GetCachePath(org, app).ToUtf8StringAndFree();
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Filesystem.GetUserFolder"/>
         public static string? GetUserFolder(Folder folder) {
             return SDL.GetUserFolder(folder).ToUtf8StringOrLog();
