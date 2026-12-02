@@ -180,8 +180,8 @@ namespace CSDL.Internal.Docs {
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_CreateSoftwareRenderer">SDL_CreateSoftwareRenderer</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Renderer.DisposeResource">DisposeResource</see></seealso>
-        /// <seealso><c>SDL_SetSoftwareRendererSurface</c></seealso>
-        /// <seealso><c>SDL_SetSoftwareRendererWindow</c></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetSoftwareTarget">SetSoftwareTarget</see></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetSoftwareTarget">SetSoftwareTarget</see></seealso>
         public static extern void CreateSoftwareRenderer();
 
         /// <summary>
@@ -627,9 +627,9 @@ namespace CSDL.Internal.Docs {
         /// <item><description><see cref="CSDL.Props.RendererTextureFormatsPointer">RendererTextureFormatsPointer</see>: a (const <see cref="CSDL.Video.PixelFormat">PixelFormat</see> *) array of pixel formats, terminated with <see cref="CSDL.Video.PixelFormat.Unknown">Unknown</see>, representing the available texture formats for this renderer.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererTextureWrappingBoolean">RendererTextureWrappingBoolean</see>: true if the renderer supports <see cref="CSDL.Video.TextureAddressMode.Wrap">Wrap</see> on non-power-of-two textures.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererOutputColorspaceNumber">RendererOutputColorspaceNumber</see>: an <see cref="CSDL.Video.Colorspace">Colorspace</see> value describing the colorspace for output to the display, defaults to <see cref="CSDL.Video.Colorspace.SRGB">SRGB</see>.</description></item>
-        /// <item><description><see cref="CSDL.Props.RendererHDREnabledBoolean">RendererHDREnabledBoolean</see>: true if the output colorspace is <see cref="CSDL.Video.Colorspace.SRGBLinear">SRGBLinear</see> or <see cref="CSDL.Video.Colorspace.HDR10">HDR10</see> and the renderer has HDR headroom. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent or the HDR headroom is adjusted with <c>SDL_SetRenderHDRHeadroom</c>.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererHDREnabledBoolean">RendererHDREnabledBoolean</see>: true if the output colorspace is <see cref="CSDL.Video.Colorspace.SRGBLinear">SRGBLinear</see> or <see cref="CSDL.Video.Colorspace.HDR10">HDR10</see> and the renderer has HDR headroom. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent or the HDR headroom is adjusted with <see cref="CSDL.Video.Renderer.HDRHeadroom">HDRHeadroom</see>.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererSdrWhitePointFloat">RendererSdrWhitePointFloat</see>: the scale factor being applied to color values so that 1.0 is displayed as SDR white. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
-        /// <item><description><see cref="CSDL.Props.RendererHDRHeadroomFloat">RendererHDRHeadroomFloat</see>: the maximum brightness that can be displayed, as a multiple of SDR white. When HDR is not enabled or there is no additional headroom, this will be 1.0. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent or the value is set with <c>SDL_SetRenderHDRHeadroom</c>.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererHDRHeadroomFloat">RendererHDRHeadroomFloat</see>: the maximum brightness that can be displayed, as a multiple of SDR white. When HDR is not enabled or there is no additional headroom, this will be 1.0. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent or the value is set with <see cref="CSDL.Video.Renderer.HDRHeadroom">HDRHeadroom</see>.</description></item>
         /// </list>
         /// <para>With the direct3d renderer:</para>
         /// <list type="bullet">
@@ -686,7 +686,7 @@ namespace CSDL.Internal.Docs {
         /// <threadsafety>This function should only be called on the main thread.</threadsafety>
         /// <since>This function is available since SDL 3.6.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GetRenderHDRHeadroom">SDL_GetRenderHDRHeadroom</seealso></SDLWiki>
-        /// <seealso><c>SDL_SetRenderHDRHeadroom</c></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.HDRHeadroom">HDRHeadroom</see></seealso>
         public static extern void GetRenderHDRHeadroom();
 
         /// <summary>
@@ -713,7 +713,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Get the final presentation rectangle for rendering.</para>
         /// </summary>
         /// <remarks>
-        /// <para>This function returns the rectangle used for logical presentation. For custom presentation this will return the rectangle set with <c>SDL_SetRenderLogicalPresentationRect</c>, otherwise it will return a rectangle based on the presentation mode and output size. If logical presentation is disabled, it will fill the rectangle with the output size, in pixels.</para>
+        /// <para>This function returns the rectangle used for logical presentation. For custom presentation this will return the rectangle set with <see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see>, otherwise it will return a rectangle based on the presentation mode and output size. If logical presentation is disabled, it will fill the rectangle with the output size, in pixels.</para>
         /// <para>Each render target has its own logical presentation state. This function gets the rectangle for the current render target.</para>
         /// </remarks>
         /// <param name="renderer">the rendering context.</param>
@@ -725,7 +725,7 @@ namespace CSDL.Internal.Docs {
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GetRenderLogicalPresentationRect">SDL_GetRenderLogicalPresentationRect</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Renderer.SetLogicalPresentation">SetLogicalPresentation</see></seealso>
-        /// <seealso><c>SDL_SetRenderLogicalPresentationRect</c></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see></seealso>
         public static extern void GetRenderLogicalPresentationRect();
 
         /// <summary>
@@ -1926,7 +1926,7 @@ namespace CSDL.Internal.Docs {
         /// <threadsafety>This function should only be called on the main thread.</threadsafety>
         /// <since>This function is available since SDL 3.6.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_SetRenderHDRHeadroom">SDL_SetRenderHDRHeadroom</seealso></SDLWiki>
-        /// <seealso><c>SDL_GetRenderHDRHeadroom</c></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.GetHDRHeadroom">GetHDRHeadroom</see></seealso>
         public static extern void SetRenderHDRHeadroom();
 
         /// <summary>
@@ -1937,7 +1937,7 @@ namespace CSDL.Internal.Docs {
         /// <para>This can be useful for games that expect a fixed size, but would like to scale the output to whatever is available, regardless of how a user resizes a window, or if the display is high DPI.</para>
         /// <para>Logical presentation can be used with both render target textures and the renderer's window; the state is unique to each render target, and this function sets the state for the current render target. It might be useful to draw to a texture that matches the window dimensions with logical presentation enabled, and then draw that texture across the entire window with logical presentation disabled. Be careful not to render both with logical presentation enabled, however, as this could produce double-letterboxing, etc.</para>
         /// <para>You can disable logical coordinates by setting the mode to <see cref="CSDL.Video.RendererLogicalPresentation.Disabled">Disabled</see>, and in that case you get the full pixel resolution of the render target; it is safe to toggle logical presentation during the rendering of a frame: perhaps most of the rendering is done to specific dimensions but to make fonts look sharp, the app turns off logical presentation while drawing text, for example.</para>
-        /// <para>If you set the mode to <c>SDL_LOGICAL_PRESENTATION_CUSTOM</c>, you should also set the rectangle with <c>SDL_SetRenderLogicalPresentationRect</c>. Setting this mode without setting a rectangle is equivalent to <see cref="CSDL.Video.RendererLogicalPresentation.Stretch">Stretch</see>.</para>
+        /// <para>If you set the mode to <c>SDL_LOGICAL_PRESENTATION_CUSTOM</c>, you should also set the rectangle with <see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see>. Setting this mode without setting a rectangle is equivalent to <see cref="CSDL.Video.RendererLogicalPresentation.Stretch">Stretch</see>.</para>
         /// <para>You can convert coordinates in an event into rendering coordinates using <see cref="CSDL.Video.Renderer.ConvertEventToRenderCoordinates">ConvertEventToRenderCoordinates</see>.</para>
         /// </remarks>
         /// <param name="renderer">the rendering context.</param>
@@ -1953,7 +1953,7 @@ namespace CSDL.Internal.Docs {
         /// <seealso><see cref="CSDL.Video.Renderer.ConvertEventToRenderCoordinates">ConvertEventToRenderCoordinates</see></seealso>
         /// <seealso><see cref="CSDL.Video.Renderer.LogicalPresentation">LogicalPresentation</see></seealso>
         /// <seealso><see cref="CSDL.Video.Renderer.GetLogicalPresentationRect">GetLogicalPresentationRect</see></seealso>
-        /// <seealso><c>SDL_SetRenderLogicalPresentationRect</c></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see></seealso>
         public static extern void SetRenderLogicalPresentation();
 
         /// <summary>

@@ -1060,10 +1060,6 @@ namespace CSDL.Internal.Docs {
         /// <item><description><see cref="CSDL.Props.WindowCocoaWindowPointer">WindowCocoaWindowPointer</see>: the <c>(__unsafe_unretained)</c> NSWindow associated with the window</description></item>
         /// <item><description><see cref="CSDL.Props.WindowCocoaMetalViewTagNumber">WindowCocoaMetalViewTagNumber</see>: the NSInteger tag associated with metal views on the window</description></item>
         /// </list>
-        /// <para>On OpenVR:</para>
-        /// <list type="bullet">
-        /// <item><description><see cref="CSDL.Props.WindowOpenvrOverlayIDNumber">WindowOpenvrOverlayIDNumber</see>: the OpenVR Overlay Handle ID for the associated overlay window.</description></item>
-        /// </list>
         /// <para>On QNX:</para>
         /// <list type="bullet">
         /// <item><description><see cref="CSDL.Props.WindowQnxWindowPointer">WindowQnxWindowPointer</see>: the screen_window_t associated with the window.</description></item>
@@ -1760,7 +1756,7 @@ namespace CSDL.Internal.Docs {
         /// <para>If this function is passed a surface with alternate representations added using <see cref="CSDL.Video.Surface.AddAlternateImage">AddAlternateImage</see>, the surface will be interpreted as the content to be used for 100% display scale, and the alternate representations will be used for high DPI situations. For example, if the original surface is 32x32, then on a 2x macOS display or 200% display scale on Windows, a 64x64 version of the image will be used, if available. If a matching version of the image isn't available, the closest larger size image will be downscaled to the appropriate size and be used instead, if available. Otherwise, the closest smaller image will be upscaled and be used instead.</para>
         /// </remarks>
         /// <param name="window">the window to change.</param>
-        /// <param name="icon">an <see cref="CSDL.Video.SurfaceData">SurfaceData</see> structure containing the icon for the window.</param>
+        /// <param name="icon">an <see cref="CSDL.Video.SurfaceData">SurfaceData</see> structure containing the icon for the window, or NULL to restore the default icon.</param>
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
