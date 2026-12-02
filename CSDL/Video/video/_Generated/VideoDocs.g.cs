@@ -75,6 +75,7 @@ namespace CSDL.Internal.Docs {
         /// <item><description><c>SDL_WINDOW_MODAL</c>: window is modal</description></item>
         /// <item><description><c>SDL_WINDOW_HIGH_PIXEL_DENSITY</c>: window uses high pixel density back buffer if possible</description></item>
         /// <item><description><c>SDL_WINDOW_MOUSE_CAPTURE</c>: window has mouse captured (unrelated to MOUSE_GRABBED)</description></item>
+        /// <item><description><c>SDL_WINDOW_MOUSE_PASSTHROUGH</c>: window is transparent to mouse input</description></item>
         /// <item><description><c>SDL_WINDOW_ALWAYS_ON_TOP</c>: window should always be above others</description></item>
         /// <item><description><c>SDL_WINDOW_UTILITY</c>: window should be treated as a utility window, not showing in the task bar and window list</description></item>
         /// <item><description><c>SDL_WINDOW_TOOLTIP</c>: window should be treated as a tooltip and does not get mouse or keyboard focus, requires a parent window</description></item>
@@ -91,6 +92,7 @@ namespace CSDL.Internal.Docs {
         /// <para>If the window is created with any of the <c>SDL_WINDOW_OPENGL</c> or <c>SDL_WINDOW_VULKAN</c> flags, then the corresponding LoadLibrary function (<see cref="CSDL.Video.GL.LoadLibrary">LoadLibrary</see> or <see cref="CSDL.Video.Vulkan.LoadLibrary">LoadLibrary</see>) is called and the corresponding UnloadLibrary function is called by <see cref="CSDL.Video.Window.DisposeResource">DisposeResource</see>.</para>
         /// <para>If <c>SDL_WINDOW_VULKAN</c> is specified and there isn't a working Vulkan driver, <see cref="CreateWindow"/> will fail, because <see cref="CSDL.Video.Vulkan.LoadLibrary">LoadLibrary</see> will fail.</para>
         /// <para>If <c>SDL_WINDOW_METAL</c> is specified on an OS that does not support Metal, <see cref="CreateWindow"/> will fail.</para>
+        /// <para>If <c>SDL_WINDOW_TRANSPARENT</c> is specified, the window contents are composited with the desktop using premultiplied alpha, so the color channels must already be multiplied by alpha. For example, white at 50% opacity is (128, 128, 128, 128), not (255, 255, 255, 128). With <c>SDL_Renderer</c>, clearing to transparent black and drawing with <c>SDL_BLENDMODE_BLEND</c> produces premultiplied output, but colors written with <c>SDL_BLENDMODE_NONE</c> or used with <see cref="CSDL.Video.Renderer.Clear">Clear</see> must be premultiplied by the application.</para>
         /// <para>If you intend to use this window with an <c>SDL_Renderer</c>, you should use <see cref="CSDL.Video.Window.CreateWindowAndRenderer">CreateWindowAndRenderer</see> instead of this function, to avoid window flicker.</para>
         /// <para>On non-Apple devices, SDL requires you to either not link to the Vulkan loader or link to a dynamic library version. This limitation may be removed in a future version of SDL.</para>
         /// </remarks>
@@ -151,6 +153,7 @@ namespace CSDL.Internal.Docs {
         /// <item><description><see cref="CSDL.Props.WindowCreateMinimizedBoolean">WindowCreateMinimizedBoolean</see>: true if the window should start minimized</description></item>
         /// <item><description><see cref="CSDL.Props.WindowCreateModalBoolean">WindowCreateModalBoolean</see>: true if the window is modal to its parent</description></item>
         /// <item><description><see cref="CSDL.Props.WindowCreateMouseGrabbedBoolean">WindowCreateMouseGrabbedBoolean</see>: true if the window starts with grabbed mouse focus</description></item>
+        /// <item><description><see cref="CSDL.Props.WindowCreateMousePassthroughBoolean">WindowCreateMousePassthroughBoolean</see>: true if the window should be transparent to mouse input</description></item>
         /// <item><description><see cref="CSDL.Props.WindowCreateOpenglBoolean">WindowCreateOpenglBoolean</see>: true if the window will be used with OpenGL rendering</description></item>
         /// <item><description><see cref="CSDL.Props.WindowCreateParentPointer">WindowCreateParentPointer</see>: an <c>SDL_Window</c> that will be the parent of this window, required for windows with the "tooltip", "menu", and "modal" properties</description></item>
         /// <item><description><see cref="CSDL.Props.WindowCreateResizableBoolean">WindowCreateResizableBoolean</see>: true if the window should be resizable</description></item>
@@ -278,7 +281,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(<c>SDL_EGLConfig</c>) Returns the currently active EGL config or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EGL_GetCurrentConfig">SDL_EGL_GetCurrentConfig</seealso></SDLWiki>
         public static extern void EGL_GetCurrentConfig();
@@ -289,7 +292,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(<c>SDL_EGLDisplay</c>) Returns the currently active EGL display or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EGL_GetCurrentDisplay">SDL_EGL_GetCurrentDisplay</seealso></SDLWiki>
         public static extern void EGL_GetCurrentDisplay();
@@ -304,7 +307,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(<see cref="CSDL.FunctionPointer">FunctionPointer</see>) Returns a pointer to the named EGL function. The returned pointer should be cast to the appropriate function signature.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EGL_GetProcAddress">SDL_EGL_GetProcAddress</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.EGL.CurrentDisplay">CurrentDisplay</see></seealso>
@@ -313,11 +316,14 @@ namespace CSDL.Internal.Docs {
         /// <summary>
         /// <para>Get the EGL surface associated with the window.</para>
         /// </summary>
+        /// <remarks>
+        /// <para>This operates on the current GL context for the calling thread.</para>
+        /// </remarks>
         /// <param name="window">the window to query.</param>
         /// <returns>
         /// <para>(<c>SDL_EGLSurface</c>) Returns the EGLSurface pointer associated with the window, or NULL on failure.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EGL_GetWindowSurface">SDL_EGL_GetWindowSurface</seealso></SDLWiki>
         public static extern void EGL_GetWindowSurface();
@@ -328,12 +334,13 @@ namespace CSDL.Internal.Docs {
         /// <remarks>
         /// <para>Callbacks that aren't needed can be set to NULL.</para>
         /// <para>NOTE: These callback pointers will be reset after <see cref="CSDL.Video.GL.ResetAttributes">ResetAttributes</see>.</para>
+        /// <para>Note that this is global state, and while you can use related functions from any thread, you should only use them to prepare a single GL context at a time.</para>
         /// </remarks>
         /// <param name="platformAttribCallback">callback for attributes to pass to eglGetPlatformDisplay. May be NULL.</param>
         /// <param name="surfaceAttribCallback">callback for attributes to pass to eglCreateSurface. May be NULL.</param>
         /// <param name="contextAttribCallback">callback for attributes to pass to eglCreateContext. May be NULL.</param>
         /// <param name="userdata">a pointer that is passed to the callbacks.</param>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EGL_SetAttributeCallbacks">SDL_EGL_SetAttributeCallbacks</seealso></SDLWiki>
         public static extern void EGL_SetAttributeCallbacks();
@@ -1020,8 +1027,8 @@ namespace CSDL.Internal.Docs {
         /// <list type="bullet">
         /// <item><description><see cref="CSDL.Props.WindowShapePointer">WindowShapePointer</see>: the surface associated with a shaped window</description></item>
         /// <item><description><see cref="CSDL.Props.WindowHDREnabledBoolean">WindowHDREnabledBoolean</see>: true if the window has HDR headroom above the SDR white point. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
-        /// <item><description><see cref="CSDL.Props.WindowSdrWhiteLevelFloat">WindowSdrWhiteLevelFloat</see>: the value of SDR white in the <see cref="CSDL.Video.Colorspace.SRGBLinear">SRGBLinear</see> colorspace. On Windows this corresponds to the SDR white level in scRGB colorspace, and on Apple platforms this is always 1.0 for EDR content. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
-        /// <item><description><see cref="CSDL.Props.WindowHDRHeadroomFloat">WindowHDRHeadroomFloat</see>: the additional high dynamic range that can be displayed, in terms of the SDR white point. When HDR is not enabled, this will be 1.0. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
+        /// <item><description><see cref="CSDL.Props.WindowSdrWhiteLevelFloat">WindowSdrWhiteLevelFloat</see>: the scale factor to apply to an sRGB value of 1.0 to display it as SDR white in <see cref="CSDL.Video.Colorspace.SRGBLinear">SRGBLinear</see>. On Windows this corresponds to the SDR white level in scRGB colorspace. On Apple platforms this is always 1.0 for EDR content. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
+        /// <item><description><see cref="CSDL.Props.WindowHDRHeadroomFloat">WindowHDRHeadroomFloat</see>: the maximum brightness that can be displayed, as a multiple of SDR white. When HDR is not enabled or there is no additional headroom, this will be 1.0. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
         /// </list>
         /// <para>On Android:</para>
         /// <list type="bullet">
@@ -1052,10 +1059,6 @@ namespace CSDL.Internal.Docs {
         /// <list type="bullet">
         /// <item><description><see cref="CSDL.Props.WindowCocoaWindowPointer">WindowCocoaWindowPointer</see>: the <c>(__unsafe_unretained)</c> NSWindow associated with the window</description></item>
         /// <item><description><see cref="CSDL.Props.WindowCocoaMetalViewTagNumber">WindowCocoaMetalViewTagNumber</see>: the NSInteger tag associated with metal views on the window</description></item>
-        /// </list>
-        /// <para>On OpenVR:</para>
-        /// <list type="bullet">
-        /// <item><description><see cref="CSDL.Props.WindowOpenvrOverlayIDNumber">WindowOpenvrOverlayIDNumber</see>: the OpenVR Overlay Handle ID for the associated overlay window.</description></item>
         /// </list>
         /// <para>On QNX:</para>
         /// <list type="bullet">
@@ -1240,12 +1243,19 @@ namespace CSDL.Internal.Docs {
         /// <para>The <c>SDL_Window</c> specified must have been created with the <c>SDL_WINDOW_OPENGL</c> flag, or context creation will fail.</para>
         /// <para>Windows users new to OpenGL should note that, for historical reasons, GL functions added after OpenGL version 1.1 are not available by default. Those functions must be loaded at run-time, either with an OpenGL extension-handling library or with <see cref="CSDL.Video.GL.GetProcAddress">GetProcAddress</see> and its related functions.</para>
         /// <para><c>SDL_GLContext</c> is opaque to the application.</para>
+        /// <para>Generally it _should_ be safe to create a context from a background thread, to be used on that thread, but in case there are platforms that have trouble with that, the absolute best practice would be:</para>
+        /// <list type="bullet">
+        /// <item><description>Create the context on the main thread.</description></item>
+        /// <item><description>Make the current context NULL on the main thread (or set it back to a different context).</description></item>
+        /// <item><description>Make the new context current from the thread that will be using the new context.</description></item>
+        /// </list>
+        /// <para>This function is, for now, marked as safe to call from any thread; please send feedback if this turns out to not be true on a given platform.</para>
         /// </remarks>
         /// <param name="window">the window to associate with the context.</param>
         /// <returns>
         /// <para>(<c>SDL_GLContext</c>) Returns the OpenGL context associated with <c>window</c> or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_CreateContext">SDL_GL_CreateContext</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.GLContext.DisposeResource">DisposeResource</see></seealso>
@@ -1259,7 +1269,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_DestroyContext">SDL_GL_DestroyContext</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Window.CreateOpenGLContext">CreateOpenGLContext</see></seealso>
@@ -1276,7 +1286,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(bool) Returns true if the extension is supported, false otherwise.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_ExtensionSupported">SDL_GL_ExtensionSupported</seealso></SDLWiki>
         public static extern void GL_ExtensionSupported();
@@ -1284,12 +1294,15 @@ namespace CSDL.Internal.Docs {
         /// <summary>
         /// <para>Get the actual value for an attribute from the current context.</para>
         /// </summary>
-        /// <param name="attr">an <see cref="CSDL.Video.GLAttr">GLAttr</see> enum value specifying the OpenGL attribute to get.</param>
+        /// <remarks>
+        /// <para>SDL's GL attributes are global state, and while you can use related functions from any thread, you should only use them to prepare a single GL context at a time.</para>
+        /// </remarks>
+        /// <param name="attr">the OpenGL attribute to query.</param>
         /// <param name="value">a pointer filled in with the current value of <c>attr</c>.</param>
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_GetAttribute">SDL_GL_GetAttribute</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.GL.ResetAttributes">ResetAttributes</see></seealso>
@@ -1302,7 +1315,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(<c>SDL_GLContext</c>) Returns the currently active OpenGL context or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_GetCurrentContext">SDL_GL_GetCurrentContext</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.GLContext.MakeCurrent">MakeCurrent</see></seealso>
@@ -1314,7 +1327,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(<c>SDL_Window</c> *) Returns the currently active OpenGL window on success or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_GetCurrentWindow">SDL_GL_GetCurrentWindow</seealso></SDLWiki>
         public static extern void GL_GetCurrentWindow();
@@ -1337,7 +1350,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(<see cref="CSDL.FunctionPointer">FunctionPointer</see>) Returns a pointer to the named OpenGL function. The returned pointer should be cast to the appropriate function signature.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_GetProcAddress">SDL_GL_GetProcAddress</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.GL.ExtensionSupported">ExtensionSupported</see></seealso>
@@ -1355,7 +1368,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_GetSwapInterval">SDL_GL_GetSwapInterval</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.GL.SwapInterval">SwapInterval</see></seealso>
@@ -1380,9 +1393,11 @@ namespace CSDL.Internal.Docs {
         public static extern void GL_LoadLibrary();
 
         /// <summary>
-        /// <para>Set up an OpenGL context for rendering into an OpenGL window.</para>
+        /// <para>Set the currently-active OpenGL context.</para>
         /// </summary>
         /// <remarks>
+        /// <para>This function makes a GL context "current," in all the ways that term implies in OpenGL.</para>
+        /// <para>This is a per-thread state that specifies what context future calls into OpenGL will operate on. Beyond context creation work, you must have a current context for the thread before attempting to use OpenGL in any way.</para>
         /// <para>The context must have been created with a compatible window.</para>
         /// </remarks>
         /// <param name="window">the window to associate with the context.</param>
@@ -1390,7 +1405,7 @@ namespace CSDL.Internal.Docs {
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread (as long as a unique GL context was created for that thread).</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_MakeCurrent">SDL_GL_MakeCurrent</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Window.CreateOpenGLContext">CreateOpenGLContext</see></seealso>
@@ -1399,7 +1414,10 @@ namespace CSDL.Internal.Docs {
         /// <summary>
         /// <para>Reset all previously set OpenGL context attributes to their default values.</para>
         /// </summary>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <remarks>
+        /// <para>SDL's GL attributes are global state, and while you can use related functions from any thread, you should only use them to prepare a single GL context at a time.</para>
+        /// </remarks>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_ResetAttributes">SDL_GL_ResetAttributes</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.GL.TryGetAttribute">TryGetAttribute</see></seealso>
@@ -1407,17 +1425,18 @@ namespace CSDL.Internal.Docs {
         public static extern void GL_ResetAttributes();
 
         /// <summary>
-        /// <para>Set an OpenGL window attribute before window creation.</para>
+        /// <para>Set an OpenGL window attribute before context creation.</para>
         /// </summary>
         /// <remarks>
-        /// <para>This function sets the OpenGL attribute <c>attr</c> to <c>value</c>. The requested attributes should be set before creating an OpenGL window. You should use <see cref="CSDL.Video.GL.TryGetAttribute">TryGetAttribute</see> to check the values after creating the OpenGL context, since the values obtained can differ from the requested ones.</para>
+        /// <para>This function sets the OpenGL attribute <c>attr</c> to <c>value</c>. The requested attributes should be set before creating an OpenGL context. You should use <see cref="CSDL.Video.GL.TryGetAttribute">TryGetAttribute</see> to check the values after creating the OpenGL context, since the values obtained can differ from the requested ones.</para>
+        /// <para>SDL's GL attributes are global state, and while you can use related functions from any thread, you should only use them to prepare a single GL context at a time.</para>
         /// </remarks>
         /// <param name="attr">an enum value specifying the OpenGL attribute to set.</param>
         /// <param name="value">the desired value for the attribute.</param>
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_SetAttribute">SDL_GL_SetAttribute</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Window.CreateOpenGLContext">CreateOpenGLContext</see></seealso>
@@ -1430,14 +1449,14 @@ namespace CSDL.Internal.Docs {
         /// </summary>
         /// <remarks>
         /// <para>Some systems allow specifying -1 for the interval, to enable adaptive vsync. Adaptive vsync works the same as vsync, but if you've already missed the vertical retrace for a given frame, it swaps buffers immediately, which might be less jarring for the user during occasional framerate drops. If an application requests adaptive vsync and the system does not support it, this function will fail and return false. In such a case, you should probably retry the call with 1 for the interval.</para>
-        /// <para>Adaptive vsync is implemented for some glX drivers with GLX_EXT_swap_control_tear, and for some Windows drivers with WGL_EXT_swap_control_tear.</para>
+        /// <para>Adaptive vsync is implemented for some glX drivers with GLX_EXT_swap_control_tear, and for some Windows drivers with WGL_EXT_swap_control_tear. With EGL, EGL_EXT_swap_tearing_hint can be used.</para>
         /// <para>Read more on the Khronos wiki: https://www.khronos.org/opengl/wiki/Swap_Interval#Adaptive_Vsync</para>
         /// </remarks>
         /// <param name="interval">0 for immediate updates, 1 for updates synchronized with the vertical retrace, -1 for adaptive vsync.</param>
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
-        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <threadsafety>It is safe to call this function from any thread (as long as a unique GL context was made current for that thread).</threadsafety>
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GL_SetSwapInterval">SDL_GL_SetSwapInterval</seealso></SDLWiki>
         /// <seealso><c>SDL_GL_GetSwapInterval</c></seealso>
@@ -1737,7 +1756,7 @@ namespace CSDL.Internal.Docs {
         /// <para>If this function is passed a surface with alternate representations added using <see cref="CSDL.Video.Surface.AddAlternateImage">AddAlternateImage</see>, the surface will be interpreted as the content to be used for 100% display scale, and the alternate representations will be used for high DPI situations. For example, if the original surface is 32x32, then on a 2x macOS display or 200% display scale on Windows, a 64x64 version of the image will be used, if available. If a matching version of the image isn't available, the closest larger size image will be downscaled to the appropriate size and be used instead, if available. Otherwise, the closest smaller image will be upscaled and be used instead.</para>
         /// </remarks>
         /// <param name="window">the window to change.</param>
-        /// <param name="icon">an <see cref="CSDL.Video.SurfaceData">SurfaceData</see> structure containing the icon for the window.</param>
+        /// <param name="icon">an <see cref="CSDL.Video.SurfaceData">SurfaceData</see> structure containing the icon for the window, or NULL to restore the default icon.</param>
         /// <returns>
         /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
@@ -1836,6 +1855,23 @@ namespace CSDL.Internal.Docs {
         /// <seealso><see cref="CSDL.Video.Window.MouseRect">MouseRect</see></seealso>
         /// <seealso><see cref="CSDL.Video.Window.KeyboardGrab">KeyboardGrab</see></seealso>
         public static extern void SetWindowMouseGrab();
+
+        /// <summary>
+        /// <para>Enable or disable mouse passthrough for a window.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>This will add or remove the window's <c>SDL_WINDOW_MOUSE_PASSTHROUGH</c> flag.</para>
+        /// <para>When enabled, the window will lose mouse focus and will not get any further mouse, pen, or touch events (except release events for buttons held down at the time) and clicks in the window will go through and hit windows behind it.</para>
+        /// </remarks>
+        /// <param name="window">the window to set mouse passthrough for.</param>
+        /// <param name="passthrough">true to make the window transparent to mouse input, false to accept mouse input.</param>
+        /// <returns>
+        /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_SetWindowMousePassthrough">SDL_SetWindowMousePassthrough</seealso></SDLWiki>
+        public static extern void SetWindowMousePassthrough();
 
         /// <summary>
         /// <para>Confines the cursor to the specified area of a window.</para>

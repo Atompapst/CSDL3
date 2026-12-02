@@ -283,6 +283,9 @@ namespace CSDL.Internal.Docs {
         /// <summary>
         /// <para>Get the application sandbox environment, if any.</para>
         /// </summary>
+        /// <remarks>
+        /// <para>Note that a sandbox type of <see cref="CSDL.Sandbox.UnknownContainer">UnknownContainer</see> does not necessarily imply that the container acts a security boundry.</para>
+        /// </remarks>
         /// <returns>
         /// <para>(<see cref="CSDL.Sandbox">Sandbox</see>) Returns the application sandbox environment or <see cref="CSDL.Sandbox.None">None</see> if the application is not running in a sandbox environment.</para>
         /// </returns>
@@ -311,6 +314,17 @@ namespace CSDL.Internal.Docs {
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_IsDeXMode">SDL_IsDeXMode</seealso></SDLWiki>
         public static extern void IsDeXMode();
+
+        /// <summary>
+        /// <para>Query if the application is running on Google Play Games on PC</para>
+        /// </summary>
+        /// <returns>
+        /// <para>(bool) Returns true if this is Google Play Games on PC, false otherwise.</para>
+        /// </returns>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_IsGooglePlayOnPC">SDL_IsGooglePlayOnPC</seealso></SDLWiki>
+        public static extern void IsGooglePlayOnPC();
 
         /// <summary>
         /// <para>Query if the current device is a phone.</para>

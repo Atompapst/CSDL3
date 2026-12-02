@@ -13,9 +13,6 @@ namespace CSDL {
     /// </summary>
     /// <seealso cref="CSDL.Internal.Docs.Tray.CreateTrayWithProperties">SDL_CreateTrayWithProperties</seealso>
     public sealed class TrayCreateProperties : PropertyGroup {
-        // The generated Props.TrayCreateDoubleclickCallbackPointer carries the macro's *name* instead of
-        // its value, so the real property string is spelled out here.
-        private const string DoubleclickCallbackPointer = "SDL.tray.create.doubleclick_callback";
         private readonly HashSet<string> _clickCallbackIds = new HashSet<string>();
         private readonly List<GCHandle> _userdataHandles = new List<GCHandle>();
 
@@ -33,9 +30,6 @@ namespace CSDL {
 
         /// <inheritdoc cref="CSDL.Props.TrayCreateRightclickCallbackPointer"/>
         public PointerProperty RightClickCallback => PropPointer(Props.TrayCreateRightclickCallbackPointer);
-
-        /// <inheritdoc cref="CSDL.Props.TrayCreateDoubleclickCallbackPointer"/>
-        public PointerProperty DoubleClickCallback => PropPointer(DoubleclickCallbackPointer);
 
         /// <inheritdoc cref="CSDL.Props.TrayCreateUserdataPointer"/>
         public PointerProperty Userdata => PropPointer(Props.TrayCreateUserdataPointer);
@@ -62,17 +56,12 @@ namespace CSDL {
             SetClickCallback(Props.TrayCreateRightclickCallbackPointer, nameof(RightClickCallback), callback, userdata);
         }
 
-        /// <inheritdoc cref="SetClickCallback"/>
-        public void SetDoubleClickCallback(TrayClickCallback callback, object? userdata = null) {
-            SetClickCallback(DoubleclickCallbackPointer, nameof(DoubleClickCallback), callback, userdata);
-        }
-
         /// <summary>
         ///     Installs a managed click callback: the delegate is rooted for as long as it stays
         ///     registered and its native function pointer is written to the matching property.
         /// </summary>
         /// <remarks>
-        ///     SDL keeps a single userdata pointer per tray, shared by all four click callbacks, so
+        ///     SDL keeps a single userdata pointer per tray, shared by all three click callbacks, so
         ///     passing <paramref name="userdata"/> here changes what every installed callback receives.
         /// </remarks>
         private void SetClickCallback(string property, string slot, TrayClickCallback callback, object? userdata) {

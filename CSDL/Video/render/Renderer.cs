@@ -60,6 +60,24 @@ namespace CSDL.Video {
             Handle = SDL.CreateSoftwareRenderer(surface.Handle).ThrowIfInvalid();
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetSoftwareRendererSurface"/>
+        /// <remarks>Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>).</remarks>
+        public bool SetSoftwareTarget(Surface surface) {
+            ArgumentNullException.ThrowIfNull(surface);
+            return SDL.SetSoftwareRendererSurface(Handle, surface.Handle).LogIfFalse();
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetSoftwareRendererWindow"/>
+        /// <remarks>Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>).</remarks>
+        public bool SetSoftwareTarget(Window window) {
+            ArgumentNullException.ThrowIfNull(window);
+            bool ok = SDL.SetSoftwareRendererWindow(Handle, window.Handle).LogIfFalse();
+            if (ok) {
+                window.RegisterChild(Invalidation);
+            }
+            return ok;
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.DestroyRenderer"/>
         protected override void DisposeResource() {
             SDL.DestroyRenderer(Handle);

@@ -33,6 +33,12 @@ namespace CSDL.File {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetBasePath"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial NativePtr<byte> GetBasePath();
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetCachePath"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<byte> GetCachePath([MarshalAs(UnmanagedType.LPUTF8Str)] string? org, [MarshalAs(UnmanagedType.LPUTF8Str)] string? app);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetCachePath"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<byte> GetCachePath(NativePtr<byte> org, NativePtr<byte> app);
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetCurrentDirectory"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial NativePtr<byte> GetCurrentDirectory();
 

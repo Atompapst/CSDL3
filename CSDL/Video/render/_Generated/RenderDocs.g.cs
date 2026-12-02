@@ -131,8 +131,11 @@ namespace CSDL.Internal.Docs {
         /// <list type="bullet">
         /// <item><description><see cref="CSDL.Props.RendererCreateGPUDevicePointer">RendererCreateGPUDevicePointer</see>: the device to use with the renderer, optional.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererCreateGPUShadersSpirvBoolean">RendererCreateGPUShadersSpirvBoolean</see>: the app is able to provide SPIR-V shaders to <c>SDL_GPURenderState</c>, optional.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererCreateGPUShadersDxbcBoolean">RendererCreateGPUShadersDxbcBoolean</see>: the app is able to provide DXBC shaders to <c>SDL_GPURenderState</c>, optional.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererCreateGPUShadersDxilBoolean">RendererCreateGPUShadersDxilBoolean</see>: the app is able to provide DXIL shaders to <c>SDL_GPURenderState</c>, optional.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererCreateGPUShadersMslBoolean">RendererCreateGPUShadersMslBoolean</see>: the app is able to provide MSL shaders to <c>SDL_GPURenderState</c>, optional.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererCreateGPUShadersMetallibBoolean">RendererCreateGPUShadersMetallibBoolean</see>: the app is able to provide metallib shaders to <c>SDL_GPURenderState</c>, optional.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererCreateGPUShadersPrivateBoolean">RendererCreateGPUShadersPrivateBoolean</see>: the app is able to provide shaders for an NDA'd platform to <c>SDL_GPURenderState</c>, optional.</description></item>
         /// </list>
         /// <para>With the metal renderer:</para>
         /// <list type="bullet">
@@ -169,7 +172,7 @@ namespace CSDL.Internal.Docs {
         /// <remarks>
         /// <para>Two other APIs which can be used to create <c>SDL_Renderer</c>: <see cref="CSDL.Video.Renderer(Window,string?)">Renderer(Window,string?)</see> and <see cref="CSDL.Video.Window.CreateWindowAndRenderer">CreateWindowAndRenderer</see>. These can _also_ create a software renderer, but they are intended to be used with an <c>SDL_Window</c> as the final destination and not an <see cref="CSDL.Video.SurfaceData">SurfaceData</see>.</para>
         /// </remarks>
-        /// <param name="surface">the <see cref="CSDL.Video.SurfaceData">SurfaceData</see> structure representing the surface where rendering is done.</param>
+        /// <param name="surface">the surface where rendering is done, may be NULL.</param>
         /// <returns>
         /// <para>(<c>SDL_Renderer</c> *) Returns a valid rendering context or NULL if there was an error; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
         /// </returns>
@@ -177,6 +180,8 @@ namespace CSDL.Internal.Docs {
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_CreateSoftwareRenderer">SDL_CreateSoftwareRenderer</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Renderer.DisposeResource">DisposeResource</see></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetSoftwareTarget">SetSoftwareTarget</see></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetSoftwareTarget">SetSoftwareTarget</see></seealso>
         public static extern void CreateSoftwareRenderer();
 
         /// <summary>
@@ -236,8 +241,8 @@ namespace CSDL.Internal.Docs {
         /// <item><description><see cref="CSDL.Props.TextureCreateWidthNumber">TextureCreateWidthNumber</see>: the width of the texture in pixels, required</description></item>
         /// <item><description><see cref="CSDL.Props.TextureCreateHeightNumber">TextureCreateHeightNumber</see>: the height of the texture in pixels, required</description></item>
         /// <item><description><see cref="CSDL.Props.TextureCreatePalettePointer">TextureCreatePalettePointer</see>: an <see cref="CSDL.Video.PaletteData">PaletteData</see> to use with palettized texture formats. This can be set later with <see cref="CSDL.Video.Texture.SetPalette">SetPalette</see></description></item>
-        /// <item><description><see cref="CSDL.Props.TextureCreateSdrWhitePointFloat">TextureCreateSdrWhitePointFloat</see>: for HDR10 and floating point textures, this defines the value of 100% diffuse white, with higher values being displayed in the High Dynamic Range headroom. This defaults to 100 for HDR10 textures and 1.0 for floating point textures.</description></item>
-        /// <item><description><see cref="CSDL.Props.TextureCreateHDRHeadroomFloat">TextureCreateHDRHeadroomFloat</see>: for HDR10 and floating point textures, this defines the maximum dynamic range used by the content, in terms of the SDR white point. This would be equivalent to maxCLL / <see cref="CSDL.Props.TextureCreateSdrWhitePointFloat">TextureCreateSdrWhitePointFloat</see> for HDR10 content. If this is defined, any values outside the range supported by the display will be scaled into the available HDR headroom, otherwise they are clipped.</description></item>
+        /// <item><description><see cref="CSDL.Props.TextureCreateSdrWhitePointFloat">TextureCreateSdrWhitePointFloat</see>: for HDR10 and floating point textures, this defines the value of 100% diffuse white, with higher values being displayed in the High Dynamic Range headroom. For HDR10 textures this is in nits and defaults to 203. For floating point textures this is a linear value and defaults to 1.0.</description></item>
+        /// <item><description><see cref="CSDL.Props.TextureCreateHDRHeadroomFloat">TextureCreateHDRHeadroomFloat</see>: for HDR10 and floating point textures, this defines the maximum dynamic range used by the content, as a multiple of the SDR white point. This would be equivalent to maxCLL / <see cref="CSDL.Props.TextureCreateSdrWhitePointFloat">TextureCreateSdrWhitePointFloat</see> for HDR10 content. If this is defined and larger than the output HDR headroom, the content will be tone mapped to fit.</description></item>
         /// </list>
         /// <para>With the direct3d11 renderer:</para>
         /// <list type="bullet">
@@ -276,7 +281,8 @@ namespace CSDL.Internal.Docs {
         /// </list>
         /// <para>With the vulkan renderer:</para>
         /// <list type="bullet">
-        /// <item><description><see cref="CSDL.Props.TextureCreateVulkanTextureNumber">TextureCreateVulkanTextureNumber</see>: the VkImage associated with the texture, if you want to wrap an existing texture. For NV12 style textures this is the single two plane VkImage holding both the Y and UV planes, and for YUV style textures it is the VkImage holding the Y plane.</description></item>
+        /// <item><description><see cref="CSDL.Props.TextureCreateVulkanTextureNumber">TextureCreateVulkanTextureNumber</see>: the VkImage associated with the texture, if you want to wrap an existing texture. For NV12 style textures this can be a single two plane VkImage holding both the Y and UV planes, and for YUV style textures it is the VkImage holding the Y plane.</description></item>
+        /// <item><description><see cref="CSDL.Props.TextureCreateVulkanTextureUvNumber">TextureCreateVulkanTextureUvNumber</see>: the VkImage associated with the UV plane of an NV12 texture, if you want to wrap an existing texture.</description></item>
         /// <item><description><see cref="CSDL.Props.TextureCreateVulkanTextureUNumber">TextureCreateVulkanTextureUNumber</see>: the VkImage associated with the U plane of a YUV texture, if you want to wrap an existing texture.</description></item>
         /// <item><description><see cref="CSDL.Props.TextureCreateVulkanTextureVNumber">TextureCreateVulkanTextureVNumber</see>: the VkImage associated with the V plane of a YUV texture, if you want to wrap an existing texture.</description></item>
         /// <item><description><see cref="CSDL.Props.TextureCreateVulkanLayoutNumber">TextureCreateVulkanLayoutNumber</see>: the VkImageLayout for the VkImage, defaults to VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.</description></item>
@@ -621,9 +627,9 @@ namespace CSDL.Internal.Docs {
         /// <item><description><see cref="CSDL.Props.RendererTextureFormatsPointer">RendererTextureFormatsPointer</see>: a (const <see cref="CSDL.Video.PixelFormat">PixelFormat</see> *) array of pixel formats, terminated with <see cref="CSDL.Video.PixelFormat.Unknown">Unknown</see>, representing the available texture formats for this renderer.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererTextureWrappingBoolean">RendererTextureWrappingBoolean</see>: true if the renderer supports <see cref="CSDL.Video.TextureAddressMode.Wrap">Wrap</see> on non-power-of-two textures.</description></item>
         /// <item><description><see cref="CSDL.Props.RendererOutputColorspaceNumber">RendererOutputColorspaceNumber</see>: an <see cref="CSDL.Video.Colorspace">Colorspace</see> value describing the colorspace for output to the display, defaults to <see cref="CSDL.Video.Colorspace.SRGB">SRGB</see>.</description></item>
-        /// <item><description><see cref="CSDL.Props.RendererHDREnabledBoolean">RendererHDREnabledBoolean</see>: true if the output colorspace is <see cref="CSDL.Video.Colorspace.SRGBLinear">SRGBLinear</see> and the renderer is showing on a display with HDR enabled. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
-        /// <item><description><see cref="CSDL.Props.RendererSdrWhitePointFloat">RendererSdrWhitePointFloat</see>: the value of SDR white in the <see cref="CSDL.Video.Colorspace.SRGBLinear">SRGBLinear</see> colorspace. When HDR is enabled, this value is automatically multiplied into the color scale. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
-        /// <item><description><see cref="CSDL.Props.RendererHDRHeadroomFloat">RendererHDRHeadroomFloat</see>: the additional high dynamic range that can be displayed, in terms of the SDR white point. When HDR is not enabled, this will be 1.0. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererHDREnabledBoolean">RendererHDREnabledBoolean</see>: true if the output colorspace is <see cref="CSDL.Video.Colorspace.SRGBLinear">SRGBLinear</see> or <see cref="CSDL.Video.Colorspace.HDR10">HDR10</see> and the renderer has HDR headroom. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent or the HDR headroom is adjusted with <see cref="CSDL.Video.Renderer.HDRHeadroom">HDRHeadroom</see>.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererSdrWhitePointFloat">RendererSdrWhitePointFloat</see>: the scale factor being applied to color values so that 1.0 is displayed as SDR white. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent.</description></item>
+        /// <item><description><see cref="CSDL.Props.RendererHDRHeadroomFloat">RendererHDRHeadroomFloat</see>: the maximum brightness that can be displayed, as a multiple of SDR white. When HDR is not enabled or there is no additional headroom, this will be 1.0. This property can change dynamically when <see cref="CSDL.EventType.WindowHDRStateChanged">WindowHDRStateChanged</see> is sent or the value is set with <see cref="CSDL.Video.Renderer.HDRHeadroom">HDRHeadroom</see>.</description></item>
         /// </list>
         /// <para>With the direct3d renderer:</para>
         /// <list type="bullet">
@@ -670,6 +676,20 @@ namespace CSDL.Internal.Docs {
         public static extern void GetRendererProperties();
 
         /// <summary>
+        /// <para>Get the HDR headroom used for render output.</para>
+        /// </summary>
+        /// <param name="renderer">the rendering context.</param>
+        /// <param name="headroom">a pointer filled in with the HDR headroom being used for rendering.</param>
+        /// <returns>
+        /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GetRenderHDRHeadroom">SDL_GetRenderHDRHeadroom</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Video.Renderer.HDRHeadroom">HDRHeadroom</see></seealso>
+        public static extern void GetRenderHDRHeadroom();
+
+        /// <summary>
         /// <para>Get device independent resolution and presentation mode for rendering.</para>
         /// </summary>
         /// <remarks>
@@ -693,7 +713,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Get the final presentation rectangle for rendering.</para>
         /// </summary>
         /// <remarks>
-        /// <para>This function returns the calculated rectangle used for logical presentation, based on the presentation mode and output size. If logical presentation is disabled, it will fill the rectangle with the output size, in pixels.</para>
+        /// <para>This function returns the rectangle used for logical presentation. For custom presentation this will return the rectangle set with <see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see>, otherwise it will return a rectangle based on the presentation mode and output size. If logical presentation is disabled, it will fill the rectangle with the output size, in pixels.</para>
         /// <para>Each render target has its own logical presentation state. This function gets the rectangle for the current render target.</para>
         /// </remarks>
         /// <param name="renderer">the rendering context.</param>
@@ -705,6 +725,7 @@ namespace CSDL.Internal.Docs {
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GetRenderLogicalPresentationRect">SDL_GetRenderLogicalPresentationRect</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Renderer.SetLogicalPresentation">SetLogicalPresentation</see></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see></seealso>
         public static extern void GetRenderLogicalPresentationRect();
 
         /// <summary>
@@ -993,8 +1014,8 @@ namespace CSDL.Internal.Docs {
         /// <item><description><see cref="CSDL.Props.TextureAccessNumber">TextureAccessNumber</see>: one of the enumerated values in <see cref="CSDL.Video.TextureAccess">TextureAccess</see>.</description></item>
         /// <item><description><see cref="CSDL.Props.TextureWidthNumber">TextureWidthNumber</see>: the width of the texture in pixels.</description></item>
         /// <item><description><see cref="CSDL.Props.TextureHeightNumber">TextureHeightNumber</see>: the height of the texture in pixels.</description></item>
-        /// <item><description><see cref="CSDL.Props.TextureSdrWhitePointFloat">TextureSdrWhitePointFloat</see>: for HDR10 and floating point textures, this defines the value of 100% diffuse white, with higher values being displayed in the High Dynamic Range headroom. This defaults to 100 for HDR10 textures and 1.0 for other textures.</description></item>
-        /// <item><description><see cref="CSDL.Props.TextureHDRHeadroomFloat">TextureHDRHeadroomFloat</see>: for HDR10 and floating point textures, this defines the maximum dynamic range used by the content, in terms of the SDR white point. If this is defined, any values outside the range supported by the display will be scaled into the available HDR headroom, otherwise they are clipped. This defaults to 1.0 for SDR textures, 4.0 for HDR10 textures, and no default for floating point textures.</description></item>
+        /// <item><description><see cref="CSDL.Props.TextureSdrWhitePointFloat">TextureSdrWhitePointFloat</see>: for HDR10 and floating point textures, this defines the value of 100% diffuse white, with higher values being displayed in the High Dynamic Range headroom. For HDR10 textures this is in nits and defaults to 203. For floating point textures this is a linear value and defaults to 1.0.</description></item>
+        /// <item><description><see cref="CSDL.Props.TextureHDRHeadroomFloat">TextureHDRHeadroomFloat</see>: for HDR10 and floating point textures, this defines the maximum dynamic range used by the content, as a multiple of the SDR white point. If this is defined and larger than the output HDR headroom, the content will be tone mapped to fit. This defaults to 1.0 for SDR textures, and there is no default (and no tone mapping) for floating point and HDR10 textures.</description></item>
         /// </list>
         /// <para>With the direct3d11 renderer:</para>
         /// <list type="bullet">
@@ -1018,6 +1039,7 @@ namespace CSDL.Internal.Docs {
         /// <para>With the vulkan renderer:</para>
         /// <list type="bullet">
         /// <item><description><see cref="CSDL.Props.TextureVulkanTextureNumber">TextureVulkanTextureNumber</see>: the VkImage associated with the texture. For NV12 style textures this is the single two plane VkImage holding both the Y and UV planes, and for YUV style textures it is the VkImage holding the Y plane.</description></item>
+        /// <item><description><see cref="CSDL.Props.TextureVulkanTextureUvNumber">TextureVulkanTextureUvNumber</see>: the VkImage associated with the UV plane of an NV12 texture, if it was created with separate planes.</description></item>
         /// <item><description><see cref="CSDL.Props.TextureVulkanTextureUNumber">TextureVulkanTextureUNumber</see>: the VkImage associated with the U plane of a YUV texture</description></item>
         /// <item><description><see cref="CSDL.Props.TextureVulkanTextureVNumber">TextureVulkanTextureVNumber</see>: the VkImage associated with the V plane of a YUV texture</description></item>
         /// </list>
@@ -1083,6 +1105,45 @@ namespace CSDL.Internal.Docs {
         /// <since>This function is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GetTextureSize">SDL_GetTextureSize</seealso></SDLWiki>
         public static extern void GetTextureSize();
+
+        /// <summary>
+        /// <para>Load a BMP, PNG or JPEG image from a file.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use an image loading library designed with security in mind.</para>
+        /// <para>The new texture should be freed with <see cref="CSDL.Video.Texture.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
+        /// </remarks>
+        /// <param name="renderer">the renderer to use.</param>
+        /// <param name="file">the file to load.</param>
+        /// <returns>
+        /// <para>(<see cref="CSDL.Video.TextureData">TextureData</see> *) Returns a pointer to a new <see cref="CSDL.Video.TextureData">TextureData</see> structure or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_LoadTexture">SDL_LoadTexture</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Video.Texture.DisposeResource">DisposeResource</see></seealso>
+        /// <seealso><see cref="CSDL.Image.Image.Load">Load</see></seealso>
+        public static extern void LoadTexture();
+
+        /// <summary>
+        /// <para>Load a BMP, PNG or JPEG image from a seekable SDL data stream.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>This is designed as a convenience function for loading images from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary images you should use an image loading library designed with security in mind.</para>
+        /// <para>The new texture should be freed with <see cref="CSDL.Video.Texture.DisposeResource">DisposeResource</see>. Not doing so will result in a memory leak.</para>
+        /// </remarks>
+        /// <param name="renderer">the renderer to use.</param>
+        /// <param name="src">the data stream for the texture.</param>
+        /// <param name="closeio">if true, calls <see cref="CSDL.File.IOStream.DisposeResource">DisposeResource</see> on <c>src</c> before returning, even in the case of an error.</param>
+        /// <returns>
+        /// <para>(<see cref="CSDL.Video.TextureData">TextureData</see> *) Returns a pointer to a new <see cref="CSDL.Video.TextureData">TextureData</see> structure or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_LoadTexture_IO">SDL_LoadTexture_IO</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Video.Texture.DisposeResource">DisposeResource</see></seealso>
+        /// <seealso><see cref="CSDL.Image.Image.Load">Load</see></seealso>
+        public static extern void LoadTexture_IO();
 
         /// <summary>
         /// <para>Lock a portion of the texture for **write-only** pixel access.</para>
@@ -1851,6 +1912,24 @@ namespace CSDL.Internal.Docs {
         public static extern void SetRenderDrawColorFloat();
 
         /// <summary>
+        /// <para>Set the HDR headroom for render output.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>The HDR headroom is used to set the HDR metadata for HDR10 output and for tone mapping textures that are set to a higher headroom.</para>
+        /// <para>By default the HDR headroom comes from the window associated with the renderer, but this function allows you to override that and set a specific value.</para>
+        /// </remarks>
+        /// <param name="renderer">the rendering context.</param>
+        /// <param name="headroom">the HDR headroom to use, or 0 to use the window headroom.</param>
+        /// <returns>
+        /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_SetRenderHDRHeadroom">SDL_SetRenderHDRHeadroom</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Video.Renderer.GetHDRHeadroom">GetHDRHeadroom</see></seealso>
+        public static extern void SetRenderHDRHeadroom();
+
+        /// <summary>
         /// <para>Set a device-independent resolution and presentation mode for rendering.</para>
         /// </summary>
         /// <remarks>
@@ -1858,6 +1937,7 @@ namespace CSDL.Internal.Docs {
         /// <para>This can be useful for games that expect a fixed size, but would like to scale the output to whatever is available, regardless of how a user resizes a window, or if the display is high DPI.</para>
         /// <para>Logical presentation can be used with both render target textures and the renderer's window; the state is unique to each render target, and this function sets the state for the current render target. It might be useful to draw to a texture that matches the window dimensions with logical presentation enabled, and then draw that texture across the entire window with logical presentation disabled. Be careful not to render both with logical presentation enabled, however, as this could produce double-letterboxing, etc.</para>
         /// <para>You can disable logical coordinates by setting the mode to <see cref="CSDL.Video.RendererLogicalPresentation.Disabled">Disabled</see>, and in that case you get the full pixel resolution of the render target; it is safe to toggle logical presentation during the rendering of a frame: perhaps most of the rendering is done to specific dimensions but to make fonts look sharp, the app turns off logical presentation while drawing text, for example.</para>
+        /// <para>If you set the mode to <c>SDL_LOGICAL_PRESENTATION_CUSTOM</c>, you should also set the rectangle with <see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see>. Setting this mode without setting a rectangle is equivalent to <see cref="CSDL.Video.RendererLogicalPresentation.Stretch">Stretch</see>.</para>
         /// <para>You can convert coordinates in an event into rendering coordinates using <see cref="CSDL.Video.Renderer.ConvertEventToRenderCoordinates">ConvertEventToRenderCoordinates</see>.</para>
         /// </remarks>
         /// <param name="renderer">the rendering context.</param>
@@ -1873,7 +1953,28 @@ namespace CSDL.Internal.Docs {
         /// <seealso><see cref="CSDL.Video.Renderer.ConvertEventToRenderCoordinates">ConvertEventToRenderCoordinates</see></seealso>
         /// <seealso><see cref="CSDL.Video.Renderer.LogicalPresentation">LogicalPresentation</see></seealso>
         /// <seealso><see cref="CSDL.Video.Renderer.GetLogicalPresentationRect">GetLogicalPresentationRect</see></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetLogicalPresentationRect">SetLogicalPresentationRect</see></seealso>
         public static extern void SetRenderLogicalPresentation();
+
+        /// <summary>
+        /// <para>Set the final presentation rectangle for rendering.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>This function sets the rectangle used when the logical presentation mode is <c>SDL_LOGICAL_PRESENTATION_CUSTOM</c>.</para>
+        /// <para>The logical size is scaled to fit the rectangle, so if the rectangle has a different aspect ratio than the logical size, the output will be stretched. The rectangle is in pixels and may extend past the edges of the output.</para>
+        /// <para>Each render target has its own logical presentation state. This function sets the rectangle for the current render target.</para>
+        /// </remarks>
+        /// <param name="renderer">the rendering context.</param>
+        /// <param name="rect">the presentation rectangle, in pixels, or NULL to stretch to the full output size.</param>
+        /// <returns>
+        /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>This function should only be called on the main thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_SetRenderLogicalPresentationRect">SDL_SetRenderLogicalPresentationRect</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Video.Renderer.GetLogicalPresentationRect">GetLogicalPresentationRect</see></seealso>
+        /// <seealso><see cref="CSDL.Video.Renderer.SetLogicalPresentation">SetLogicalPresentation</see></seealso>
+        public static extern void SetRenderLogicalPresentationRect();
 
         /// <summary>
         /// <para>Set the drawing scale for rendering on the current target.</para>
@@ -1988,6 +2089,34 @@ namespace CSDL.Internal.Docs {
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_SetRenderVSync">SDL_SetRenderVSync</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Renderer.GetVsync">GetVsync</see></seealso>
         public static extern void SetRenderVSync();
+
+        /// <summary>
+        /// <para>Associate a software renderer with a surface.</para>
+        /// </summary>
+        /// <param name="renderer">the rendering context.</param>
+        /// <param name="surface">the surface where rendering is done.</param>
+        /// <returns>
+        /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>This function should be called on the thread that created the renderer.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_SetSoftwareRendererSurface">SDL_SetSoftwareRendererSurface</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Video.Renderer(Surface)">Renderer(Surface)</see></seealso>
+        public static extern void SetSoftwareRendererSurface();
+
+        /// <summary>
+        /// <para>Associate a software renderer with a window.</para>
+        /// </summary>
+        /// <param name="renderer">the rendering context.</param>
+        /// <param name="window">the window where rendering is displayed.</param>
+        /// <returns>
+        /// <para>(bool) Returns true on success or false on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information.</para>
+        /// </returns>
+        /// <threadsafety>This function should be called on the thread that created the renderer.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_SetSoftwareRendererWindow">SDL_SetSoftwareRendererWindow</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Video.Renderer(Surface)">Renderer(Surface)</see></seealso>
+        public static extern void SetSoftwareRendererWindow();
 
         /// <summary>
         /// <para>Set an additional alpha value multiplied into render copy operations.</para>

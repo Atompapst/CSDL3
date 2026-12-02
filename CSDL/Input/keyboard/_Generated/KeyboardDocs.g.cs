@@ -74,6 +74,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Use <see cref="CSDL.Events.Pump">Pump</see> to update the state array.</para>
         /// <para>This function gives you the current state after all events have been processed, so if a key or button has been pressed and released before you process events, then the pressed state will never show up in the <see cref="GetKeyboardState"/> calls.</para>
         /// <para>Note: This function doesn't take into account whether shift has been pressed or not.</para>
+        /// <para>Note that this function is "thread safe," in that calling it from two threads at once will return the same array and that it won't be reallocated or free'd without warning, as more events arrive, the contents of this array may change without warning or any sort of thread synchronization. For apps that need precision, it is better to use the key events in the SDL event queue.</para>
         /// </remarks>
         /// <param name="numkeys">if non-NULL, receives the length of the returned array.</param>
         /// <returns>
@@ -362,6 +363,8 @@ namespace CSDL.Internal.Docs {
         /// <item><description>text to prefill the text field with.</description></item>
         /// <item><description><see cref="CSDL.Props.TextinputMaxLengthNumber">TextinputMaxLengthNumber</see></description></item>
         /// <item><description>maximum length for the text field, in characters (not bytes).</description></item>
+        /// <item><description><see cref="CSDL.Props.TextinputKeyboardMarginNumber">TextinputKeyboardMarginNumber</see></description></item>
+        /// <item><description>the space, in window coordinates, to keep between the bottom of the text input area and the top of the on-screen keyboard when the view is moved to keep the text input area visible, defaults to the value of <see cref="CSDL.Hints.TextinputKeyboardMargin">TextinputKeyboardMargin</see>, which defaults to 0. This is currently supported on Android and iOS.</description></item>
         /// </list>
         /// <para>On Android you can directly specify the input type:</para>
         /// <list type="bullet">

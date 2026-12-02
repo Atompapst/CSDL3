@@ -1828,7 +1828,6 @@ namespace CSDL.Internal.Docs {
         /// <since>This function is available since SDL_ttf 3.0.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_SetFontSizeDPI">TTF_SetFontSizeDPI</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.TTF.Font.Size">Size</see></seealso>
-        /// <seealso><c>TTF_GetFontSizeDPI</c></seealso>
         public static extern void SetFontSizeDPI();
 
         /// <summary>

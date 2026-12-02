@@ -48,6 +48,9 @@ namespace CSDL {
         /// <inheritdoc cref="CSDL.Internal.Docs.System.IsChromebook"/>
         public static bool IsChromebook => SDL.IsChromebook();
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.System.IsGooglePlayOnPC"/>
+        public static bool IsGooglePlayOnPC => SDL.IsGooglePlayOnPC();
+
         /// <inheritdoc cref="CSDL.Internal.Docs.System.IsDeXMode"/>
         public static bool IsDeXMode => SDL.IsDeXMode();
 

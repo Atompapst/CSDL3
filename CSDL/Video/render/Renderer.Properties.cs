@@ -90,6 +90,13 @@ namespace CSDL.Video {
             set => SetScale(value);
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderHDRHeadroom"/>
+        /// <remarks>Set to <c>0</c> to fall back to the headroom of the window associated with the renderer.</remarks>
+        public float HDRHeadroom {
+            get => GetHDRHeadroom();
+            set => SetHDRHeadroom(value);
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderClipEnabled"/>
         public bool ClipEnabled => SDL.RenderClipEnabled(Handle);
 
@@ -278,6 +285,17 @@ namespace CSDL.Video {
             return ok;
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderHDRHeadroom"/>
+        private float GetHDRHeadroom() {
+            SDL.GetRenderHDRHeadroom(Handle, out float headroom).LogIfFalse();
+            return headroom;
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderHDRHeadroom"/>
+        private bool SetHDRHeadroom(float headroom) {
+            return SDL.SetRenderHDRHeadroom(Handle, headroom).LogIfFalse();
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderScale"/>
         private FPoint GetScale() {
             SDL.GetRenderScale(Handle, out float x, out float y).LogIfFalse();
@@ -293,6 +311,18 @@ namespace CSDL.Video {
         public FRect GetLogicalPresentationRect() {
             SDL.GetRenderLogicalPresentationRect(Handle, out FRect rect).LogIfFalse();
             return rect;
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderLogicalPresentationRect"/>
+        /// <remarks>
+        ///     Only has an effect while the logical presentation mode is
+        ///     <see cref="RendererLogicalPresentation.Custom"/>. Pass <see langword="null"/> to stretch to the
+        ///     full output size.
+        /// </remarks>
+        public bool SetLogicalPresentationRect(FRect? rect) {
+            FRect rectVal = rect.GetValueOrDefault();
+            NativePtr<FRect> rectPtr = rect.HasValue ? NativePtr<FRect>.FromRef(ref rectVal) : NativePtr<FRect>.Zero;
+            return SDL.SetRenderLogicalPresentationRect(Handle, rectPtr).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderOutputSize"/>

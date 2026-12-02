@@ -85,6 +85,28 @@ namespace CSDL.Video {
             renderer.RegisterChild(Invalidation);
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.LoadTexture"/>
+        public static Texture Load(Renderer renderer, string file) {
+            ArgumentNullException.ThrowIfNull(renderer);
+            Error.ThrowIfNullOrWhiteSpace(file, nameof(file), nameof(SDL.LoadTexture));
+            Texture texture = new Texture(SDL.LoadTexture(renderer.Handle, file).ThrowIfInvalid(), true);
+            renderer.RegisterChild(texture.Invalidation);
+            return texture;
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.LoadTexture_IO"/>
+        public static Texture Load(Renderer renderer, CSDL.File.IOStream source, bool closeAfter = false) {
+            ArgumentNullException.ThrowIfNull(renderer);
+            ArgumentNullException.ThrowIfNull(source);
+            NativePtr<TextureData> result = SDL.LoadTexture_IO(renderer.Handle, source.Handle, closeAfter);
+            if (closeAfter) {
+                source.Handle = NativePtr<CSDL.Opaque.SdlIOStream>.Zero;
+            }
+            Texture texture = new Texture(result.ThrowIfInvalid(nameof(SDL.LoadTexture_IO)), true);
+            renderer.RegisterChild(texture.Invalidation);
+            return texture;
+        }
+
         internal Texture(NativePtr<TextureData> texture, bool ownsHandle = false) : base(texture, ownsHandle) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTexture"/>

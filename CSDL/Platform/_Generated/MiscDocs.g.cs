@@ -8,6 +8,29 @@
 namespace CSDL.Internal.Docs {
     internal static partial class Misc {
         /// <summary>
+        /// <para>Encode a string for use in a URL.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>This encodes a string according to RFC3986 section 2, using "percent-encoding," which is the act of turning a single byte into a three-character sequence. For example, a space character (ASCII 32, or 0x20) is converted into the string "%20".</para>
+        /// <para>Only certain bytes are encoded. What RFC3986 calls "unreserved characters" are not: low-ASCII alphanumeric chars, and four others: <c>=._~</c>.</para>
+        /// <para>While using UTF-8 is encouraged, this function does not care if the string is well-formed UTF-8; it will treat the string as individual bytes to encode, with some of those bytes being unreserved characters.</para>
+        /// <para>This function's primary use is encoding strings for use as parameters appended to a URL passed to <see cref="CSDL.Platform.OpenUrl">OpenUrl</see>, however, this can _also_ be useful on some systems for passing a filesystem path with a "file://" prefix to that function to launch a file manager. In such cases, it would be better if '/' and '\\' aren't encoded, so one can pass a null-terminated list of characters to <c>no_encode_chars</c> to add to the list of characters that aren't encoded:</para>
+        /// <code language="c">
+        /// char *encoded = SDL_EncodeURL(MyFilePath, "/\\");
+        /// </code>
+        /// <para>These characters will be added to the normal "unreserved characters" list and not encoded. Passing NULL is valid and adds no characters to the list.</para>
+        /// </remarks>
+        /// <param name="str">the string to encode.</param>
+        /// <param name="no_encode_chars">a string of extra characters that are not to be encoded.</param>
+        /// <returns>
+        /// <para>(char *) Returns the encoded string or NULL on failure; call <see cref="CSDL.Error.GetError">GetError</see> for more information. This should be freed with <see cref="CSDL.Memory.Free">Free</see> when it is no longer needed.</para>
+        /// </returns>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EncodeURL">SDL_EncodeURL</seealso></SDLWiki>
+        public static extern void EncodeURL();
+
+        /// <summary>
         /// <para>Open a URL/URI in the browser or other appropriate external application.</para>
         /// </summary>
         /// <remarks>

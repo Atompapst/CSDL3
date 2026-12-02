@@ -273,6 +273,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Properties provided by SDL for physical devices will also be made available on their associated logical devices, unless otherwise noted.</para>
         /// <para>The application can hang any data it wants here, but the following properties are understood by SDL:</para>
         /// <list type="bullet">
+        /// <item><description><see cref="CSDL.Props.AudioDeviceContainerIDString">AudioDeviceContainerIDString</see>: a string identifying the container for this audio device, if available. This can be compared with <see cref="CSDL.Props.GamepadContainerIDString">GamepadContainerIDString</see> to find associated controllers.</description></item>
         /// <item><description><see cref="CSDL.Props.AudioDeviceUniqueIDString">AudioDeviceUniqueIDString</see>: This identifier can be used to locate a specific device. In optimal conditions, this identifier will not change between runs of an app, hardware disconnection, and system reboots. However, depending on the hardware, operating system, and other circumstances, a device's identifier may change, so if the app cannot find a device with a previously queried identifier, the user should be prompted to choose a new device (possibly the same device, now with a new identifier). Device identifier strings have no specific format, the format may change in the future without warning, and are likely different between different operating systems on the same hardware. If the system cannot reasonably provide a unique identifier, this property will not be set. Note that property is useful for finding specific hardware again on a later run of the app, but often times it's better to just open the default device (<see cref="CSDL.Audio.Macros.AudioDeviceDefaultPlayback">AudioDeviceDefaultPlayback</see> or <see cref="CSDL.Audio.Macros.AudioDeviceDefaultRecording">AudioDeviceDefaultRecording</see>), and let the user set this up globally on their platform.</description></item>
         /// </list>
         /// </remarks>
@@ -609,6 +610,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Loads a WAV from a file path.</para>
         /// </summary>
         /// <remarks>
+        /// <para>This is designed as a convenience function for loading audio from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary audio you should use an audio loading library designed with security in mind.</para>
         /// <para>This is a convenience function that is effectively the same as:</para>
         /// <code language="c">
         /// SDL_LoadWAV_IO(SDL_IOFromFile(path, "rb"), true, spec, audio_buf, audio_len);
@@ -636,6 +638,7 @@ namespace CSDL.Internal.Docs {
         /// <remarks>
         /// <para>Loading a WAVE file requires <c>src</c>, <c>spec</c>, <c>audio_buf</c> and <c>audio_len</c> to be valid pointers. The entire data portion of the file is then loaded into memory and decoded if necessary.</para>
         /// <para>Supported formats are RIFF WAVE files with the formats PCM (8, 16, 24, and 32 bits), IEEE Float (32 bits), Microsoft ADPCM and IMA ADPCM (4 bits), and A-law and mu-law (8 bits). Other formats are currently unsupported and cause an error.</para>
+        /// <para>This is designed as a convenience function for loading audio from trusted sources. Crashes or other issues with invalid content should not be considered security issues. If you want to load arbitrary audio you should use an audio loading library designed with security in mind.</para>
         /// <para>If this function succeeds, the return value is zero and the pointer to the audio data allocated by the function is written to <c>audio_buf</c> and its length in bytes to <c>audio_len</c>. The <see cref="CSDL.Audio.AudioSpec">AudioSpec</see> members <c>freq</c>, <c>channels</c>, and <c>format</c> are set to the values of the audio data in the buffer.</para>
         /// <para>It's necessary to use <see cref="CSDL.Memory.Free">Free</see> to free the audio data returned in <c>audio_buf</c> when it is no longer used.</para>
         /// <para>Because of the underspecification of the .WAV format, there are many problematic files in the wild that cause issues with strict decoders. To provide compatibility with these files, this decoder is lenient in regards to the truncation of the file, the fact chunk, and the size of the RIFF chunk. The hints <see cref="CSDL.Hints.WaveRiffChunkSize">WaveRiffChunkSize</see>, <see cref="CSDL.Hints.WaveTruncation">WaveTruncation</see>, and <see cref="CSDL.Hints.WaveFactChunk">WaveFactChunk</see> can be used to tune the behavior of the loading process.</para>
@@ -674,6 +677,7 @@ namespace CSDL.Internal.Docs {
         /// <para>Each <see cref="CSDL.Audio.AudioStream">AudioStream</see> has an internal mutex it uses to protect its data structures from threading conflicts. This function allows an app to lock that mutex, which could be useful if registering callbacks on this stream.</para>
         /// <para>One does not need to lock a stream to use in it most cases, as the stream manages this lock internally. However, this lock is held during callbacks, which may run from arbitrary threads at any time, so if an app needs to protect shared data during those callbacks, locking the stream guarantees that the callback is not running while the lock is held.</para>
         /// <para>As this is just a wrapper over <see cref="CSDL.Threads.Mutex.Lock">Lock</see> for an internal lock; it has all the same attributes (recursive locks are allowed, etc).</para>
+        /// <para>Note that when the stream's callback runs, SDL is holding both an internal mutex for the audio device and the stream's lock, in that order. Which is to say: while this function can protect arbitrary data, calling into some SDL audio functions while holding this lock may cause a deadlock--the app holds this lock, and then calls into something that wants to obtain the device lock, in the opposite order that SDL's audio thread obtained them. Therefore, best practice is to use this function to protect simple app data against the audio callback, and be careful about what SDL functions one calls while locked outside of the callback.</para>
         /// </remarks>
         /// <param name="stream">the audio stream to lock.</param>
         /// <returns>
