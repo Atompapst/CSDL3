@@ -54,9 +54,6 @@ namespace CSDL.Video {
         /// <inheritdoc cref="CSDL.Props.WindowCocoaMetalViewTagNumber"/>
         public NumberProperty CocoaMetalViewTag => PropNumber(Props.WindowCocoaMetalViewTagNumber);
 
-        /// <inheritdoc cref="CSDL.Props.WindowOpenvrOverlayIDNumber"/>
-        public NumberProperty OpenVROverlayId => PropNumber(Props.WindowOpenvrOverlayIDNumber);
-
         /// <inheritdoc cref="CSDL.Props.WindowQnxWindowPointer"/>
         public PointerProperty QNXWindow => PropPointer(Props.WindowQnxWindowPointer);
 
