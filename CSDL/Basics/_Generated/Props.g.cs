@@ -317,12 +317,6 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.GPU.GPUDevice(GPUDeviceProperties)">GPUDevice(GPUDeviceProperties)</see> for details.</para>
         /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GPU_DEVICE_CREATE_METAL_ALLOW_MACFAMILY1">SDL_PROP_GPU_DEVICE_CREATE_METAL_ALLOW_MACFAMILY1</seealso></SDLWiki>
-        public const string GPUDeviceCreateMetalAllowMACFAMILY1 = "SDL_PROP_GPU_DEVICE_CREATE_METAL_ALLOW_MACFAMILY1";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.GPU.GPUDevice(GPUDeviceProperties)">GPUDevice(GPUDeviceProperties)</see> for details.</para>
-        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GPU_DEVICE_CREATE_METAL_ALLOW_MACFAMILY1_BOOLEAN">SDL_PROP_GPU_DEVICE_CREATE_METAL_ALLOW_MACFAMILY1_BOOLEAN</seealso></SDLWiki>
         public const string GPUDeviceCreateMetalAllowMACFAMILY1Boolean = "SDL.gpu.device.create.metal.allowmacfamily1";
 
@@ -377,6 +371,12 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.GPU.GPUDevice(GPUDeviceProperties)">GPUDevice(GPUDeviceProperties)</see> for details.</para>
         /// </summary>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GPU_DEVICE_CREATE_SHADERS_WGSL_BOOLEAN">SDL_PROP_GPU_DEVICE_CREATE_SHADERS_WGSL_BOOLEAN</seealso></SDLWiki>
+        public const string GPUDeviceCreateShadersWgslBoolean = "SDL.gpu.device.create.shaders.wgsl";
+
+        /// <summary>
+        /// <para>Please refer to <see cref="CSDL.GPU.GPUDevice(GPUDeviceProperties)">GPUDevice(GPUDeviceProperties)</see> for details.</para>
+        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GPU_DEVICE_CREATE_VERBOSE_BOOLEAN">SDL_PROP_GPU_DEVICE_CREATE_VERBOSE_BOOLEAN</seealso></SDLWiki>
         public const string GPUDeviceCreateVerboseBoolean = "SDL.gpu.device.create.verbose";
 
@@ -385,12 +385,6 @@ namespace CSDL {
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GPU_DEVICE_CREATE_VULKAN_OPTIONS_POINTER">SDL_PROP_GPU_DEVICE_CREATE_VULKAN_OPTIONS_POINTER</seealso></SDLWiki>
         public const string GPUDeviceCreateVulkanOptionsPointer = "SDL.gpu.device.create.vulkan.options";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.GPU.GPUDevice(GPUDeviceProperties)">GPUDevice(GPUDeviceProperties)</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_GPU_DEVICE_CREATE_VULKAN_REQUIRE_HARDWARE_ACCELERATION">SDL_PROP_GPU_DEVICE_CREATE_VULKAN_REQUIRE_HARDWARE_ACCELERATION</seealso></SDLWiki>
-        public const string GPUDeviceCreateVulkanRequireHardwareAcceleration = "SDL_PROP_GPU_DEVICE_CREATE_VULKAN_REQUIRE_HARDWARE_ACCELERATION";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.GPU.GPUDevice(GPUDeviceProperties)">GPUDevice(GPUDeviceProperties)</see> for details.</para>
@@ -595,12 +589,6 @@ namespace CSDL {
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_IOSTREAM_FILE_DESCRIPTOR_NUMBER">SDL_PROP_IOSTREAM_FILE_DESCRIPTOR_NUMBER</seealso></SDLWiki>
         public const string IostreamFileDescriptorNumber = "SDL.iostream.file_descriptor";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.File.IOStream(IntPtr,UIntPtr)">IOStream(IntPtr,UIntPtr)</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_IOSTREAM_MEMORY_FREE_FUNC">SDL_PROP_IOSTREAM_MEMORY_FREE_FUNC</seealso></SDLWiki>
-        public const string IostreamMemoryFreeFunc = "SDL_PROP_IOSTREAM_MEMORY_FREE_FUNC";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.File.IOStream(IntPtr,UIntPtr)">IOStream(IntPtr,UIntPtr)</see> for details.</para>
@@ -1656,12 +1644,6 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Tray(TrayCreateProperties)">Tray(TrayCreateProperties)</see> for details.</para>
         /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TRAY_CREATE_DOUBLECLICK_CALLBACK_POINTER">SDL_PROP_TRAY_CREATE_DOUBLECLICK_CALLBACK_POINTER</seealso></SDLWiki>
-        public const string TrayCreateDoubleclickCallbackPointer = "SDL_PROP_TRAY_CREATE_DOUBLECLICK_CALLBACK_POINTER";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Tray(TrayCreateProperties)">Tray(TrayCreateProperties)</see> for details.</para>
-        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_TRAY_CREATE_ICON_POINTER">SDL_PROP_TRAY_CREATE_ICON_POINTER</seealso></SDLWiki>
         public const string TrayCreateIconPointer = "SDL.tray.create.icon";
 
@@ -1752,26 +1734,8 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Window(WindowCreateProperties)">Window(WindowCreateProperties)</see> for details.</para>
         /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_CREATE_CURVATURE_FLOAT">SDL_PROP_WINDOW_CREATE_CURVATURE_FLOAT</seealso></SDLWiki>
-        public const string WindowCreateCurvatureFloat = "SDL_PROP_WINDOW_CREATE_CURVATURE_FLOAT";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Video.Window(WindowCreateProperties)">Window(WindowCreateProperties)</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_CANVAS_ID">SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_CANVAS_ID</seealso></SDLWiki>
-        public const string WindowCreateEmscriptenCanvasID = "SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_CANVAS_ID";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Video.Window(WindowCreateProperties)">Window(WindowCreateProperties)</see> for details.</para>
-        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_CANVAS_ID_STRING">SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_CANVAS_ID_STRING</seealso></SDLWiki>
         public const string WindowCreateEmscriptenCanvasIDString = "SDL.window.create.emscripten.canvas_id";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Video.Window(WindowCreateProperties)">Window(WindowCreateProperties)</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_KEYBOARD_ELEMENT">SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_KEYBOARD_ELEMENT</seealso></SDLWiki>
-        public const string WindowCreateEmscriptenKeyboardElement = "SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_KEYBOARD_ELEMENT";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Window(WindowCreateProperties)">Window(WindowCreateProperties)</see> for details.</para>
@@ -1998,26 +1962,8 @@ namespace CSDL {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Window.Properties">Properties</see> for details.</para>
         /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_CURVATURE_FLOAT">SDL_PROP_WINDOW_CURVATURE_FLOAT</seealso></SDLWiki>
-        public const string WindowCurvatureFloat = "SDL_PROP_WINDOW_CURVATURE_FLOAT";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Video.Window.Properties">Properties</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_EMSCRIPTEN_CANVAS_ID">SDL_PROP_WINDOW_EMSCRIPTEN_CANVAS_ID</seealso></SDLWiki>
-        public const string WindowEmscriptenCanvasID = "SDL_PROP_WINDOW_EMSCRIPTEN_CANVAS_ID";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Video.Window.Properties">Properties</see> for details.</para>
-        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_EMSCRIPTEN_CANVAS_ID_STRING">SDL_PROP_WINDOW_EMSCRIPTEN_CANVAS_ID_STRING</seealso></SDLWiki>
         public const string WindowEmscriptenCanvasIDString = "SDL.window.emscripten.canvas_id";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Video.Window.Properties">Properties</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_EMSCRIPTEN_KEYBOARD_ELEMENT">SDL_PROP_WINDOW_EMSCRIPTEN_KEYBOARD_ELEMENT</seealso></SDLWiki>
-        public const string WindowEmscriptenKeyboardElement = "SDL_PROP_WINDOW_EMSCRIPTEN_KEYBOARD_ELEMENT";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Window.Properties">Properties</see> for details.</para>
@@ -2072,12 +2018,6 @@ namespace CSDL {
         /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_OPENHARMONY_XCOMPONENT_POINTER">SDL_PROP_WINDOW_OPENHARMONY_XCOMPONENT_POINTER</seealso></SDLWiki>
         public const string WindowOpenharmonyXcomponentPointer = "SDL.window.openharmony.xcomponent";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.Video.Window.Properties">Properties</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_OPENVR_OVERLAY_ID_NUMBER">SDL_PROP_WINDOW_OPENVR_OVERLAY_ID_NUMBER</seealso></SDLWiki>
-        public const string WindowOpenvrOverlayIDNumber = "SDL.window.openvr.overlay_id";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.Video.Window.Properties">Properties</see> for details.</para>
@@ -2277,5 +2217,18 @@ namespace CSDL {
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_PROP_WINDOW_X11_WINDOW_NUMBER">SDL_PROP_WINDOW_X11_WINDOW_NUMBER</seealso></SDLWiki>
         public const string WindowX11WindowNumber = "SDL.window.x11.window";
 
+        // TODO: Missing in C headers (11) - listed on the SDL wiki,
+        //       but no #define found in the vendored headers, so no constant is generated:
+        //   - SDL_PROP_GPU_DEVICE_CREATE_METAL_ALLOW_MACFAMILY1
+        //   - SDL_PROP_GPU_DEVICE_CREATE_VULKAN_REQUIRE_HARDWARE_ACCELERATION
+        //   - SDL_PROP_IOSTREAM_MEMORY_FREE_FUNC
+        //   - SDL_PROP_TRAY_CREATE_DOUBLECLICK_CALLBACK_POINTER
+        //   - SDL_PROP_WINDOW_CREATE_CURVATURE_FLOAT
+        //   - SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_CANVAS_ID
+        //   - SDL_PROP_WINDOW_CREATE_EMSCRIPTEN_KEYBOARD_ELEMENT
+        //   - SDL_PROP_WINDOW_CURVATURE_FLOAT
+        //   - SDL_PROP_WINDOW_EMSCRIPTEN_CANVAS_ID
+        //   - SDL_PROP_WINDOW_EMSCRIPTEN_KEYBOARD_ELEMENT
+        //   - SDL_PROP_WINDOW_OPENVR_OVERLAY_ID_NUMBER
     }
 }

@@ -152,13 +152,9 @@ namespace CSDL {
             public const string JoystickLinuxDigitalHats = "SDL_JOYSTICK_LINUX_DIGITAL_HATS";
             public const string JoystickLinuxHatDeadzones = "SDL_JOYSTICK_LINUX_HAT_DEADZONES";
             public const string JoystickMfi = "SDL_JOYSTICK_MFI";
-            public const string JoystickRawinput = "SDL_JOYSTICK_RAWINPUT";
-            public const string JoystickRawinputCorrelateXinput = "SDL_JOYSTICK_RAWINPUT_CORRELATE_XINPUT";
             public const string JoystickRogChakram = "SDL_JOYSTICK_ROG_CHAKRAM";
-            public const string JoystickThread = "SDL_JOYSTICK_THREAD";
             public const string JoystickThrottleDevices = "SDL_JOYSTICK_THROTTLE_DEVICES";
             public const string JoystickThrottleDevicesExcluded = "SDL_JOYSTICK_THROTTLE_DEVICES_EXCLUDED";
-            public const string JoystickWgi = "SDL_JOYSTICK_WGI";
             public const string JoystickWheelDevices = "SDL_JOYSTICK_WHEEL_DEVICES";
             public const string JoystickWheelDevicesExcluded = "SDL_JOYSTICK_WHEEL_DEVICES_EXCLUDED";
             public const string JoystickZeroCenteredDevices = "SDL_JOYSTICK_ZERO_CENTERED_DEVICES";
@@ -192,10 +188,8 @@ namespace CSDL {
             public const string MuteConsoleKeyboard = "SDL_MUTE_CONSOLE_KEYBOARD";
             public const string NoSignalHandlers = "SDL_NO_SIGNAL_HANDLERS";
             public const string OpenglEsDriver = "SDL_OPENGL_ES_DRIVER";
-            public const string OpenglForceSRGBCapable = "SDL_OPENGL_FORCE_SRGB_CAPABLE";
             public const string OpenglForceSRGBFramebuffer = "SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER";
             public const string OpenglLibrary = "SDL_OPENGL_LIBRARY";
-            public const string OpenvrLibrary = "SDL_OPENVR_LIBRARY";
             public const string OpenxrLibrary = "SDL_OPENXR_LIBRARY";
             public const string Orientations = "SDL_ORIENTATIONS";
             public const string PenMouseEvents = "SDL_PEN_MOUSE_EVENTS";
@@ -2379,36 +2373,6 @@ namespace CSDL {
         public static Hint JoystickMfi => For(Names.JoystickMfi);
 
         /// <summary>
-        /// <para>A variable controlling whether the RAWINPUT joystick drivers should be used for better handling XInput-capable devices.</para>
-        /// </summary>
-        /// <remarks>
-        /// <para>The variable can be set to the following values:</para>
-        /// <list type="bullet">
-        /// <item><description>"0": RAWINPUT drivers are not used. (default)</description></item>
-        /// <item><description>"1": RAWINPUT drivers are used.</description></item>
-        /// </list>
-        /// <para>This hint should be set before SDL is initialized.</para>
-        /// </remarks>
-        /// <since>This hint is available since SDL 3.2.0</since>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_RAWINPUT">SDL_HINT_JOYSTICK_RAWINPUT</seealso></SDLWiki>
-        public static Hint JoystickRawinput => For(Names.JoystickRawinput);
-
-        /// <summary>
-        /// <para>A variable controlling whether the RAWINPUT driver should pull correlated data from XInput.</para>
-        /// </summary>
-        /// <remarks>
-        /// <para>The variable can be set to the following values:</para>
-        /// <list type="bullet">
-        /// <item><description>"0": RAWINPUT driver will only use data from raw input APIs.</description></item>
-        /// <item><description>"1": RAWINPUT driver will also pull data from XInput and Windows.Gaming.Input, providing better trigger axes, guide button presses, and rumble support for Xbox controllers. (default)</description></item>
-        /// </list>
-        /// <para>This hint should be set before a gamepad is opened.</para>
-        /// </remarks>
-        /// <since>This hint is available since SDL 3.2.0</since>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT">SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT</seealso></SDLWiki>
-        public static Hint JoystickRawinputCorrelateXinput => For(Names.JoystickRawinputCorrelateXinput);
-
-        /// <summary>
         /// <para>A variable controlling whether the ROG Chakram mice should show up as joysticks.</para>
         /// </summary>
         /// <remarks>
@@ -2422,21 +2386,6 @@ namespace CSDL {
         /// <since>This hint is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_ROG_CHAKRAM">SDL_HINT_JOYSTICK_ROG_CHAKRAM</seealso></SDLWiki>
         public static Hint JoystickRogChakram => For(Names.JoystickRogChakram);
-
-        /// <summary>
-        /// <para>A variable controlling whether a separate thread should be used for handling joystick detection on Windows.</para>
-        /// </summary>
-        /// <remarks>
-        /// <para>The variable can be set to the following values:</para>
-        /// <list type="bullet">
-        /// <item><description>"0": A separate thread is not used.</description></item>
-        /// <item><description>"1": A separate thread is used for handling device change messages. (default)</description></item>
-        /// </list>
-        /// <para>This hint should be set before SDL is initialized.</para>
-        /// </remarks>
-        /// <since>This hint is available since SDL 3.2.0</since>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_THREAD">SDL_HINT_JOYSTICK_THREAD</seealso></SDLWiki>
-        public static Hint JoystickThread => For(Names.JoystickThread);
 
         /// <summary>
         /// <para>A variable containing a list of throttle style controllers.</para>
@@ -2464,21 +2413,6 @@ namespace CSDL {
         /// <since>This hint is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_THROTTLE_DEVICES_EXCLUDED">SDL_HINT_JOYSTICK_THROTTLE_DEVICES_EXCLUDED</seealso></SDLWiki>
         public static Hint JoystickThrottleDevicesExcluded => For(Names.JoystickThrottleDevicesExcluded);
-
-        /// <summary>
-        /// <para>A variable controlling whether Windows.Gaming.Input should be used for controller handling.</para>
-        /// </summary>
-        /// <remarks>
-        /// <para>The variable can be set to the following values:</para>
-        /// <list type="bullet">
-        /// <item><description>"0": WGI is not used. (default)</description></item>
-        /// <item><description>"1": WGI is used.</description></item>
-        /// </list>
-        /// <para>This hint should be set before SDL is initialized.</para>
-        /// </remarks>
-        /// <since>This hint is available since SDL 3.2.0</since>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_WGI">SDL_HINT_JOYSTICK_WGI</seealso></SDLWiki>
-        public static Hint JoystickWgi => For(Names.JoystickWgi);
 
         /// <summary>
         /// <para>A variable containing a list of wheel style controllers.</para>
@@ -2986,28 +2920,6 @@ namespace CSDL {
         /// <para>This hint allows the user to override the app's sRGB requests and either force a specific value, or avoid requesting anything at all, depending on what makes things work correctly for their system.</para>
         /// <para>This is meant as a fail-safe; apps should probably not explicitly set this, and most users should not, either.</para>
         /// <para>Note that some platforms cannot make this request at all, and on all platforms this request can be denied by the operating system.</para>
-        /// <para>The variable can be set to the following values:</para>
-        /// <list type="bullet">
-        /// <item><description>"0": Force a request for an OpenGL context that is _not_ sRGB-capable.</description></item>
-        /// <item><description>"1": Force a request for an OpenGL context that _is_ sRGB-capable.</description></item>
-        /// <item><description>"skip": Don't make any request for an sRGB-capable context (don't specify the attribute at all during context creation time).</description></item>
-        /// <item><description>any other string is undefined behavior.</description></item>
-        /// </list>
-        /// <para>If unset, or set to an empty string, SDL will make a request using the value the app specified with the <see cref="CSDL.Video.GLAttr.FramebufferSRGBCapable">FramebufferSRGBCapable</see> attribute.</para>
-        /// <para>This hint should be set before an OpenGL context is created.</para>
-        /// </remarks>
-        /// <since>This hint is available since SDL 3.4.2</since>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_OPENGL_FORCE_SRGB_CAPABLE">SDL_HINT_OPENGL_FORCE_SRGB_CAPABLE</seealso></SDLWiki>
-        public static Hint OpenglForceSRGBCapable => For(Names.OpenglForceSRGBCapable);
-
-        /// <summary>
-        /// <para>A variable controlling whether to force an sRGB-capable OpenGL context.</para>
-        /// </summary>
-        /// <remarks>
-        /// <para>At OpenGL context creation time, some platforms can request an sRGB-capable context. However, sometimes any form of the request can cause surprising results on some drivers, platforms, and hardware. Usually the surprise is in the form of rendering that is either a little darker or a little brighter than intended.</para>
-        /// <para>This hint allows the user to override the app's sRGB requests and either force a specific value, or avoid requesting anything at all, depending on what makes things work correctly for their system.</para>
-        /// <para>This is meant as a fail-safe; apps should probably not explicitly set this, and most users should not, either.</para>
-        /// <para>Note that some platforms cannot make this request at all, and on all platforms this request can be denied by the operating system.</para>
         /// <para>In addition to attempting to obtain the type of sRGB-capable OpenGL context requested by this hint, SDL will try to force the state of GL_FRAMEBUFFER_SRGB on the new context, if appropriate.</para>
         /// <para>The variable can be set to the following values:</para>
         /// <list type="bullet">
@@ -3032,16 +2944,6 @@ namespace CSDL {
         /// <since>This hint is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_OPENGL_LIBRARY">SDL_HINT_OPENGL_LIBRARY</seealso></SDLWiki>
         public static Hint OpenglLibrary => For(Names.OpenglLibrary);
-
-        /// <summary>
-        /// <para>Mechanism to specify openvr_api library location</para>
-        /// </summary>
-        /// <remarks>
-        /// <para>By default, when using the OpenVR driver, it will search for the API library in the current folder. But, if you wish to use a system API you can specify that by using this hint. This should be the full or relative path to a .dll on Windows or .so on Linux.</para>
-        /// </remarks>
-        /// <since>This hint is available since SDL 3.2.0</since>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_OPENVR_LIBRARY">SDL_HINT_OPENVR_LIBRARY</seealso></SDLWiki>
-        public static Hint OpenvrLibrary => For(Names.OpenvrLibrary);
 
         /// <summary>
         /// <para>A variable that specifies the library name to use when loading the OpenXR loader.</para>
@@ -4579,5 +4481,13 @@ namespace CSDL {
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_HINT_XINPUT_ENABLED">SDL_HINT_XINPUT_ENABLED</seealso></SDLWiki>
         public static Hint XinputEnabled => For(Names.XinputEnabled);
 
+        // TODO: Missing in C headers (6) - listed on the SDL wiki,
+        //       but no #define found in the vendored headers, so no constant is generated:
+        //   - SDL_HINT_JOYSTICK_RAWINPUT
+        //   - SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT
+        //   - SDL_HINT_JOYSTICK_THREAD
+        //   - SDL_HINT_JOYSTICK_WGI
+        //   - SDL_HINT_OPENGL_FORCE_SRGB_CAPABLE
+        //   - SDL_HINT_OPENVR_LIBRARY
     }
 }
