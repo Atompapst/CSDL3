@@ -5,26 +5,20 @@ using System;
 using CSDL.Extensions;
 
 namespace CSDL.File {
-    public partial class Storage : NativeHandle<Opaque.SdlStorage> {
-        private string? _customCallbackId;
-
+    public readonly partial struct Storage {
         /// <inheritdoc cref="CSDL.Internal.Docs.Storage.OpenTitleStorage"/>
         public static Storage OpenTitle(string? @override = null, PropertiesID props = default) {
-            return new Storage(SDL.OpenTitleStorage(@override, props).ThrowIfInvalid());
+            return new Storage(SDL.OpenTitleStorage(@override, props).ThrowIfInvalid(), HandleKind.Owned);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Storage.OpenUserStorage"/>
         public static Storage OpenUser(string org, string app, PropertiesID props = default) {
-            return new Storage(SDL.OpenUserStorage(org, app, props).ThrowIfInvalid());
+            return new Storage(SDL.OpenUserStorage(org, app, props).ThrowIfInvalid(), HandleKind.Owned);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Storage.OpenFileStorage"/>
         public static Storage OpenFile(string path) {
-            return new Storage(SDL.OpenFileStorage(path).ThrowIfInvalid());
-        }
-
-        internal Storage(NativePtr<Opaque.SdlStorage> handle) {
-            Handle = handle;
+            return new Storage(SDL.OpenFileStorage(path).ThrowIfInvalid(), HandleKind.Owned);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Storage.StorageReady"/>
@@ -124,22 +118,17 @@ namespace CSDL.File {
             string id = iface.Attach(close, ready, enumerate, info, readFile, writeFile, mkdir, remove, rename, copy, spaceRemaining, userData, out IntPtr userdataPtr);
 
             try {
-                Storage storage = new Storage(SDL.OpenStorage(in iface, userdataPtr).ThrowIfInvalid());
-                storage._customCallbackId = id;
-                return storage;
+                NativePtr<Opaque.SdlStorage> handle = SDL.OpenStorage(in iface, userdataPtr).ThrowIfInvalid();
+                // The callbacks were keyed by a Guid because they had to exist before this call. Now
+                // that the container does, they move onto its pointer - so every copy of the value
+                // finds them, and Dispose still can after the handle is retired.
+                StorageInterface.Rehome(id, CallbackIdFor(handle.Ptr));
+                return new Storage(handle, HandleKind.Owned);
             } catch {
                 StorageInterface.Detach(id);
                 throw;
             }
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Storage.CloseStorage"/>
-        protected override void DisposeResource() {
-            SDL.CloseStorage(Handle).LogIfFalse();
-            if (_customCallbackId != null) {
-                StorageInterface.Detach(_customCallbackId);
-                _customCallbackId = null;
-            }
-        }
     }
 }
