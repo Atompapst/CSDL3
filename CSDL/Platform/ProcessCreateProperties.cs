@@ -72,29 +72,29 @@ namespace CSDL {
 
         /// <summary>Routes standard input for the process.</summary>
         /// <param name="io">where input comes from.</param>
-        /// <param name="redirect">the stream to read from, required when <paramref name="io"/> is <see cref="ProcessIO.Redirect"/>.</param>
-        public void SetStdin(ProcessIO io, IOStream? redirect = null) {
+        /// <param name="redirect">the stream to read from, required when <paramref name="io"/> is <see cref="ProcessIO.Redirect"/>. <see langword="default"/> leaves it unset.</param>
+        public void SetStdin(ProcessIO io, IOStream redirect = default) {
             StdinOption.Set((long)io);
-            if (redirect is not null) {
-                StdinSource.Set(redirect.NativePointer);
+            if (!redirect.IsDefault) {
+                StdinSource.Set(redirect.Handle.Ptr);
             }
         }
 
         /// <summary>Routes standard output for the process.</summary>
         /// <inheritdoc cref="SetStdin" path="/param"/>
-        public void SetStdout(ProcessIO io, IOStream? redirect = null) {
+        public void SetStdout(ProcessIO io, IOStream redirect = default) {
             StdoutOption.Set((long)io);
-            if (redirect is not null) {
-                StdoutSource.Set(redirect.NativePointer);
+            if (!redirect.IsDefault) {
+                StdoutSource.Set(redirect.Handle.Ptr);
             }
         }
 
         /// <summary>Routes standard error for the process.</summary>
         /// <inheritdoc cref="SetStdin" path="/param"/>
-        public void SetStderr(ProcessIO io, IOStream? redirect = null) {
+        public void SetStderr(ProcessIO io, IOStream redirect = default) {
             StderrOption.Set((long)io);
-            if (redirect is not null) {
-                StderrSource.Set(redirect.NativePointer);
+            if (!redirect.IsDefault) {
+                StderrSource.Set(redirect.Handle.Ptr);
             }
         }
 

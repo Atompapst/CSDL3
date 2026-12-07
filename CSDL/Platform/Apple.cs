@@ -21,7 +21,7 @@ namespace CSDL {
         ///     it is installed.
         /// </remarks>
         public static bool SetAnimationCallback(Window window, int interval, iOSAnimationCallback? callback, object? userdata = null) {
-            ArgumentNullException.ThrowIfNull(window);
+            window.ThrowIfInvalid(nameof(window));
 
             if (callback is null) {
                 CBool cleared = SDL.SetiOSAnimationCallback(window.Handle, interval, null!, IntPtr.Zero);

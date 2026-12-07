@@ -14,18 +14,12 @@ namespace CSDL {
             _id = HandleTable.Acquire(handle, kind, owner);
         }
 
-        /// <summary>The table identity of this handle.</summary>
         internal HandleId<Opaque.SdlTray> TableId => _id;
 
-        /// <inheritdoc cref="IHandleOwner.AsOwner" />
         internal OwnerId AsOwner => _id.AsOwner;
 
         OwnerId IHandleOwner.AsOwner => _id.AsOwner;
 
-        /// <summary>
-        ///     The live pointer behind this handle.
-        /// </summary>
-        /// <exception cref="ObjectDisposedException">The resource is gone.</exception>
         internal NativePtr<Opaque.SdlTray> Handle => HandleTable.Resolve(_id);
 
         /// <inheritdoc cref="INativeHandle.NativePointer" />
@@ -38,9 +32,7 @@ namespace CSDL {
         public bool IsDefault => _id.IsDefault;
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Tray.DestroyTray" />
-        /// <remarks>
-        ///     Takes the menu and every entry below it, which is what SDL does natively.
-        /// </remarks>
+        /// <remarks>Also removes the menu and every entry.</remarks>
         public void Dispose() {
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlTray> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
