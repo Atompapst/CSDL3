@@ -36,6 +36,8 @@ namespace CSDL.GPU {
         public void Dispose() {
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlGPUDevice> handle, out bool ownsHandle)) return;
             if (ownsHandle && !handle.IsNull) {
+                // SDL releases the claimed windows itself on the way out, while they are still alive.
+                GPUWindowClaims.Forget(_id);
                 SDL.DestroyGPUDevice(handle);
             }
         }

@@ -53,6 +53,32 @@ namespace CSDL {
             return false;
         }
 
+        /// <summary>
+        ///     The nearest ancestor of type <typeparamref name="TAncestor" /> on the handle's owner
+        ///     chain - for a resource whose immediate owner is not the one SDL wants passed, like a
+        ///     swapchain texture that hangs off a command buffer but is named through its device.
+        /// </summary>
+        /// <returns>The ancestor's pointer, or zero if there is no such ancestor.</returns>
+        /// <exception cref="ObjectDisposedException">The handle is no longer live.</exception>
+        internal static NativePtr<TAncestor> ResolveAncestor<T, TAncestor>(HandleId<T> id)
+            where T : unmanaged where TAncestor : unmanaged {
+            ushort tag = TypeTag<TAncestor>.Value;
+
+            lock (Gate) {
+                if (!TryGetLiveSlotLocked(id.Value, out int slot)) throw Stale<T>();
+
+                long owner = SegmentOf(slot)[slot & SegmentMask].Owner;
+                for (int depth = 0; owner != 0 && depth < MaxOwnerDepth; depth++) {
+                    int ownerSlot = (int)((uint)owner & SlotMask);
+                    ref Slot entry = ref SegmentOf(ownerSlot)[ownerSlot & SegmentMask];
+                    if (entry.TypeTag == tag) return new NativePtr<TAncestor>(entry.Pointer);
+                    owner = entry.Owner;
+                }
+
+                return default;
+            }
+        }
+
         /// <summary>The raw pointer, or <c>0</c> for a handle that is no longer live - never throws.</summary>
         internal static nint PointerOrZero<T>(HandleId<T> id) where T : unmanaged {
             return TryResolve(id, out NativePtr<T> pointer) ? pointer.Ptr : 0;

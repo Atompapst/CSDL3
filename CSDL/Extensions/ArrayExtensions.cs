@@ -54,10 +54,21 @@ namespace CSDL.Extensions {
             }
         }
 
+        /// <exception cref="ObjectDisposedException">
+        ///     An element is <see langword="default"/> or no longer live. SDL dereferences every entry of
+        ///     these arrays without a NULL check (e.g. the storage bindings of a render pass), so a
+        ///     zero here would crash natively instead of failing like every other call.
+        /// </exception>
         private static void FillPointers<T>(ReadOnlySpan<T> items, Span<nint> destination)
             where T : INativeHandle {
             for (int i = 0; i < items.Length; i++) {
-                destination[i] = items[i].NativePointer;
+                nint pointer = items[i].NativePointer;
+                if (pointer == 0) {
+                    throw new ObjectDisposedException(typeof(T).Name,
+                        $"Element {i} is default or was disposed, and SDL does not accept a NULL entry here.");
+                }
+
+                destination[i] = pointer;
             }
         }
 

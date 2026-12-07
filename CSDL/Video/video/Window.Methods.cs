@@ -167,14 +167,23 @@ namespace CSDL.Video {
         }
 
         /// <summary>
-        ///     Drops the hit-test delegates of every window SDL is about to destroy along with
+        ///     Lets go of everything CSDL attached to a window SDL is about to destroy: its hit-test
+        ///     delegate and the GPU devices that claimed it.
+        /// </summary>
+        private static void Detach(nint window) {
+            ClearHitTest(window);
+            CSDL.GPU.GPUWindowClaims.ReleaseAll(window);
+        }
+
+        /// <summary>
+        ///     <see cref="Detach"/>es every window SDL is about to destroy along with
         ///     <paramref name="window"/> - its children and popups, at any depth.
         /// </summary>
         /// <remarks>
         ///     Asks SDL rather than the handle table, so windows CSDL never wrapped are covered too.
         ///     Must run before <c>SDL_DestroyWindow</c>, while the parent links can still be read.
         /// </remarks>
-        private static void ClearDescendantHitTests(nint window) {
+        private static void DetachDescendants(nint window) {
             IntPtr list = SDL.GetWindows(out int count);
             if (list == IntPtr.Zero) return;
 
@@ -183,7 +192,7 @@ namespace CSDL.Video {
                 NativePtr<CSDL.Opaque.SdlWindow> candidate = windows[i];
                 for (NativePtr<CSDL.Opaque.SdlWindow> up = SDL.GetWindowParent(candidate); !up.IsNull; up = SDL.GetWindowParent(up)) {
                     if (up.Ptr != window) continue;
-                    ClearHitTest(candidate.Ptr);
+                    Detach(candidate.Ptr);
                     break;
                 }
             }

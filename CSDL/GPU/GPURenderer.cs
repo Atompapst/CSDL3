@@ -315,12 +315,8 @@ namespace CSDL.GPU {
             if (!res || texture.IsNull) {
                 swapchainGpuTexture = default;
             } else {
-                // ownsHandle: false -- SDL documents the swapchain texture as "managed by the
-                // implementation and must not be freed by the user". The owner is the command buffer
-                // rather than the device, because SDL submits the texture for presentation together
-                // with it: after that the texture belongs to the compositor, and the owner link is
-                // what turns a use-after-present into an ObjectDisposedException.
-                swapchainGpuTexture = new GPUTexture(gpuCommandBuffer.AsOwner, texture, width, height, ownsHandle: false);
+                // A view under the command buffer - see GPUTexture.Swapchain.
+                swapchainGpuTexture = GPUTexture.Swapchain(gpuCommandBuffer, texture, width, height);
             }
             return res;
         }
@@ -334,12 +330,8 @@ namespace CSDL.GPU {
             if (!res || texture.IsNull) {
                 swapchainGpuTexture = default;
             } else {
-                // ownsHandle: false -- SDL documents the swapchain texture as "managed by the
-                // implementation and must not be freed by the user". The owner is the command buffer
-                // rather than the device, because SDL submits the texture for presentation together
-                // with it: after that the texture belongs to the compositor, and the owner link is
-                // what turns a use-after-present into an ObjectDisposedException.
-                swapchainGpuTexture = new GPUTexture(gpuCommandBuffer.AsOwner, texture, width, height, ownsHandle: false);
+                // A view under the command buffer - see GPUTexture.Swapchain.
+                swapchainGpuTexture = GPUTexture.Swapchain(gpuCommandBuffer, texture, width, height);
             }
             return res;
         }

@@ -34,15 +34,29 @@ namespace CSDL.GPU {
 
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.ClaimWindowForGPUDevice"/>
+        /// <remarks>
+        ///     Disposing <paramref name="window"/> releases it from this device first, so window and
+        ///     device can be disposed in either order. (SDL itself does not: a device destroyed after
+        ///     its claimed window reads the freed window.)
+        /// </remarks>
         public void ClaimWindow(Window window) {
-            if (!SDL.ClaimWindowForGPUDevice(Handle, window.Handle)) {
+            NativePtr<Opaque.SdlWindow> windowHandle = window.Handle;
+            if (!SDL.ClaimWindowForGPUDevice(Handle, windowHandle)) {
                 Error.ThrowIfError(nameof(ClaimWindow));
+                return;
             }
+
+            GPUWindowClaims.Add(_id, windowHandle.Ptr);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.ReleaseWindowFromGPUDevice"/>
+        /// <remarks>Does nothing for a window that was already disposed - that released it.</remarks>
         public void ReleaseWindow(Window window) {
-            SDL.ReleaseWindowFromGPUDevice(Handle, window.Handle);
+            nint windowPointer = window.NativePointer;
+            if (windowPointer == 0) return;
+
+            GPUWindowClaims.Remove(_id, windowPointer);
+            SDL.ReleaseWindowFromGPUDevice(Handle, new NativePtr<Opaque.SdlWindow>(windowPointer));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.GPUSupportsProperties"/>

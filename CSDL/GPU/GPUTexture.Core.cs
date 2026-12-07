@@ -16,15 +16,30 @@ namespace CSDL.GPU {
             Height = height;
         }
 
+        private GPUTexture(HandleId<Opaque.SdlGPUTexture> id, uint width, uint height) {
+            _id = id;
+            Width = width;
+            Height = height;
+        }
+
+        /// <summary>
+        ///     Wraps a swapchain texture acquired through <paramref name="commandBuffer" />.
+        /// </summary>
+        /// <remarks>
+        ///     SDL manages it ("must not be freed by the user") and hands it over for presentation
+        ///     with the command buffer, so it is a child of that buffer and goes stale on submit. It
+        ///     is registered as a <b>view</b>: disposing it must not retire the slot, because the slot
+        ///     is how the command buffer knows a swapchain texture was acquired - without it,
+        ///     disposing the buffer would cancel it, which SDL refuses after an acquire.
+        /// </remarks>
+        internal static GPUTexture Swapchain(GPUCommandBuffer commandBuffer, NativePtr<Opaque.SdlGPUTexture> texture,
+            uint width, uint height) {
+            return new GPUTexture(HandleTable.AcquireView(texture, commandBuffer.AsOwner), width, height);
+        }
+
         internal HandleId<Opaque.SdlGPUTexture> Id => _id;
 
         internal NativePtr<Opaque.SdlGPUTexture> Handle => HandleTable.Resolve(_id);
-
-        internal NativePtr<Opaque.SdlGPUTexture> Resolve(out NativePtr<Opaque.SdlGPUDevice> device) {
-            NativePtr<Opaque.SdlGPUTexture> handle = HandleTable.Resolve(_id, out nint owner);
-            device = new NativePtr<Opaque.SdlGPUDevice>(owner);
-            return handle;
-        }
 
         /// <summary>The width the texture was created with.</summary>
         public uint Width { get; }
