@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
+using System.Globalization;
 using CSDL.Extensions;
 
 namespace CSDL.Video {
@@ -104,8 +105,9 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderDebugTextFormat"/>
-        public bool RenderDebugTextFormat(float x, float y, string fmt) {
-            return SDL.RenderDebugTextFormat(Handle, x, y, fmt).LogIfFalse();
+        public bool RenderDebugTextFormat(float x, float y, string format, params object?[] args) {
+            string text = args.Length == 0 ? format : string.Format(CultureInfo.InvariantCulture, format, args);
+            return SDL.RenderDebugText(Handle, x, y, text).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderViewportSet"/>
