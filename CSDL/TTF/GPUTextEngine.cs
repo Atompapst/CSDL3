@@ -9,15 +9,35 @@ namespace CSDL.TTF {
     /// A text engine that lays out <see cref="TextObject"/> instances for drawing with the SDL GPU
     /// API.
     /// </summary>
-    public sealed class GPUTextEngine : TextEngine {
+    public readonly partial struct GPUTextEngine {
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.CreateGPUTextEngine"/>
-        public GPUTextEngine(GPUDevice device) {
-            Handle = SDL.CreateGPUTextEngine(device.Handle).ThrowIfInvalid();
-        }
+        public GPUTextEngine(GPUDevice device)
+            : this(Create(device), device.AsOwner) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.CreateGPUTextEngineWithProperties"/>
-        public GPUTextEngine(GPUTextEngineCreateProperties properties) {
-            Handle = SDL.CreateGPUTextEngineWithProperties(properties.Handle).ThrowIfInvalid();
+        /// <remarks>
+        /// The device is named inside <paramref name="properties"/> and read back out of it here, so
+        /// this engine is owned by it exactly as the constructor taking a <see cref="GPUDevice"/> is.
+        /// </remarks>
+        public GPUTextEngine(GPUTextEngineCreateProperties properties)
+            : this(SDL.CreateGPUTextEngineWithProperties(properties.Handle).ThrowIfInvalid(),
+                   OwnerOf(properties)) { }
+
+        private static NativePtr<Opaque.SdlTextEngine> Create(GPUDevice device) {
+            device.ThrowIfInvalid(nameof(device));
+            return SDL.CreateGPUTextEngine(device.Handle).ThrowIfInvalid();
+        }
+
+        /// <summary>The device named in the property set, as something to be owned by.</summary>
+        /// <remarks>
+        /// The pointer is already interned - the caller had to have a <see cref="GPUDevice"/> to put it
+        /// there - so this borrows a view of that slot rather than registering a second identity.
+        /// </remarks>
+        private static OwnerId OwnerOf(GPUTextEngineCreateProperties properties) {
+            nint device = properties.Device.Get();
+            if (device == 0) return OwnerId.None;
+
+            return new GPUDevice(new NativePtr<Opaque.SdlGPUDevice>(device), HandleKind.Borrowed).AsOwner;
         }
 
         /// <summary>
@@ -27,11 +47,6 @@ namespace CSDL.TTF {
         public GPUTextEngineWinding Winding {
             get => SDL.GetGPUTextEngineWinding(Handle);
             set => SDL.SetGPUTextEngineWinding(Handle, value);
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.TTF.DestroyGPUTextEngine"/>
-        protected override void DisposeResource() {
-            SDL.DestroyGPUTextEngine(Handle);
         }
     }
 }
