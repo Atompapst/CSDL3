@@ -3,14 +3,10 @@
 
 using CSDL.Extensions;
 using CSDL.Video;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-namespace CSDL.GPU {
 
-    public class GPUDevice : NativeHandle<Opaque.SdlGPUDevice> {
-        private readonly object _childrenLock = new();
-        private readonly List<WeakReference<Internal.InvalidationRegistration>> _children = [];
+namespace CSDL.GPU {
+    
+    public readonly partial struct GPUDevice {
         /// <summary>
         /// Get the GPU drivers compiled into SDL.
         /// </summary>
@@ -30,24 +26,12 @@ namespace CSDL.GPU {
         /// </remarks>
         public GPUDeviceInfo Info => new GPUDeviceInfo(SDL.GetGPUDeviceProperties(Handle));
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.CreateGPUDevice"/>
-        public GPUDevice(GPUShaderFormat shaderFormat, bool debug = false, string? name = null) {
-            Handle = SDL.CreateGPUDevice(shaderFormat, debug, name).ThrowIfInvalid();
-        }
+        public GPUDevice(GPUShaderFormat shaderFormat, bool debug = false, string? name = null)
+            : this(SDL.CreateGPUDevice(shaderFormat, debug, name).ThrowIfInvalid(), HandleKind.Owned) { }
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.CreateGPUDeviceWithProperties"/>
-        public GPUDevice(GPUDeviceProperties properties) {
-            Handle = SDL.CreateGPUDeviceWithProperties(properties.Handle).ThrowIfInvalid();
-        }
+        public GPUDevice(GPUDeviceProperties properties)
+            : this(SDL.CreateGPUDeviceWithProperties(properties.Handle).ThrowIfInvalid(), HandleKind.Owned) { }
 
-        public GPUDevice(NativePtr<Opaque.SdlGPUDevice> device, bool ownsHandle = true) : base(device, ownsHandle) {
-            Handle = device;
-        }
-
-        internal void TrackChild(Internal.InvalidationRegistration child) {
-            lock (_childrenLock) {
-                _children.RemoveAll(static reference => !reference.TryGetTarget(out _));
-                _children.Add(new WeakReference<Internal.InvalidationRegistration>(child));
-            }
-        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.ClaimWindowForGPUDevice"/>
         public void ClaimWindow(Window window) {
@@ -120,22 +104,5 @@ namespace CSDL.GPU {
             return formats;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.GPU.DestroyGPUDevice"/>
-        protected override void DisposeResource() {
-            Internal.InvalidationRegistration[] children;
-            lock (_childrenLock) {
-                children = _children
-                    .ConvertAll(static reference => reference.TryGetTarget(out Internal.InvalidationRegistration? child) ? child : null)
-                    .Where(static child => child != null)
-                    .Cast<Internal.InvalidationRegistration>()
-                    .ToArray();
-                _children.Clear();
-            }
-
-            foreach (Internal.InvalidationRegistration child in children) {
-                child.Invalidate();
-            }
-            SDL.DestroyGPUDevice(Handle);
-        }
     }
 }
