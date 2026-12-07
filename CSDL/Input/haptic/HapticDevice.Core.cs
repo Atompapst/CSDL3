@@ -10,8 +10,17 @@ namespace CSDL.Input {
         internal HapticDevice(NativePtr<Opaque.SdlHaptic> handle, bool ownsHandle = false)
             : this(handle, ownsHandle ? HandleKind.Owned : HandleKind.Borrowed) { }
 
+        /// <remarks>
+        ///     SDL refcounts this resource per open and hands back the same pointer for every open
+        ///     of the same device. <see cref="HandleKind.Owned" /> therefore registers one counted
+        ///     reference (see <see cref="HandleTable.AcquireCounted{T}" />) - <paramref name="owner" />
+        ///     does not apply to it. <see cref="HandleKind.Borrowed" /> is always a view, so disposing
+        ///     it can never close a reference an open holds.
+        /// </remarks>
         internal HapticDevice(NativePtr<Opaque.SdlHaptic> handle, HandleKind kind, OwnerId owner = default) {
-            _id = HandleTable.Acquire(handle, kind, owner);
+            _id = kind == HandleKind.Owned
+                ? HandleTable.AcquireCounted(handle)
+                : HandleTable.AcquireView(handle, owner);
         }
 
         internal NativePtr<Opaque.SdlHaptic> Handle => HandleTable.Resolve(_id);
@@ -27,8 +36,9 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.CloseHaptic" />
         public void Dispose() {
-            if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlHaptic> handle, out bool ownsHandle)) return;
-            if (ownsHandle && !handle.IsNull) {
+            // One reference, one close: SDL frees the device once every open is closed again.
+            if (!HandleTable.ReleaseShared(_id, out NativePtr<Opaque.SdlHaptic> handle)) return;
+            if (!handle.IsNull) {
                 SDL.CloseHaptic(handle);
             }
         }

@@ -77,12 +77,14 @@ slot 1234 = 0b 0000_0000_0000_0000_0000_01 00_1101_0010
 _segments[1][210]
 ```
 
-## Acquire: three doors, one table
+## Acquire: five doors, one table
 
 ```csharp
 Acquire(ptr, HandleKind.Owned,    owner)   // we must free it   → SDL.DestroyTexture etc.
 Acquire(ptr, HandleKind.Borrowed, owner)   // SDL frees it      → window surface, camera frame, tray entry
 AcquireShared(ptr, owner)                  // n acquisitions, n releases (SDL_net addresses)
+AcquireCounted(ptr)                        // one SDL open = one reference (joystick, gamepad, haptic, sensor)
+AcquireView(ptr, owner)                    // a lookup of such a device: always a view, never a reference
 ```
 
 What happens when the pointer is **already interned**:
@@ -94,9 +96,37 @@ What happens when the pointer is **already interned**:
 | `Acquire(…, Borrowed)`  | no                   | retire old slot, new slot                    |
 | `AcquireShared`         | yes                  | `RefCount++`, same slot + generation         |
 | `AcquireShared`         | no                   | retire old slot, new slot                    |
+| `AcquireCounted`        | yes, same type       | `RefCount++`; a view-only slot is promoted to Owned, owner cleared |
+| `AcquireCounted`        | no, or other type    | retire old slot, new slot                    |
+| `AcquireView`           | yes, same type       | **view** of the existing slot                |
+| `AcquireView`           | no, or other type    | retire old slot, new Borrowed slot (refcount 0), returned as **view** |
 
 The `Owned` row matters: malloc reuses addresses. If SDL hands back a pointer we already know as owned, the old
 slot is stale by definition — its resource was freed.
+
+### Devices SDL refcounts per open
+
+`SDL_OpenJoystick`, `SDL_OpenGamepad`, `SDL_OpenHaptic*` and `SDL_OpenSensor` hand back the **same pointer** when the
+device is already open and raise SDL's own count; only as many `SDL_Close*` calls free it. Those pointers are not
+address reuse, so `Acquire(…, Owned)` would be wrong: it retired the first handle and the device then stayed open until
+`SDL_Quit`. Instead:
+
+```
+var a = new JoystickDevice(id);          // AcquireCounted → slot #4.1, RefCount 1   (SDL count 1)
+var b = new JoystickDevice(id);          // AcquireCounted → slot #4.1, RefCount 2   (SDL count 2)
+var v = JoystickDevice.FromID(id);       // AcquireView    → #4.1& - dispose is a no-op
+a.Dispose();                             // ReleaseShared  → SDL_CloseJoystick       (SDL count 1)
+b.Dispose();                             // ReleaseShared  → SDL_CloseJoystick, slot retired (SDL count 0)
+```
+
+Every lookup (`FromID`, `FromPlayerIndex`, `GamepadDevice.GetJoystick()`) is a view, so a non-view id of these types
+only ever comes from an open — disposing a borrowed copy cannot take away a reference someone else holds. A slot that
+exists only for views (e.g. the joystick under an open gamepad, owned by the gamepad) is promoted in place by the
+first `AcquireCounted`: same generation, so the views stay live, and no owner, because the open keeps the device
+alive regardless of the gamepad.
+
+The limitation is the one `AcquireShared` already has: both opens carry the **same id**, so disposing one copy twice
+releases two references. Dispose every opened handle exactly once.
 
 ## Ownership: `OwnerId`
 

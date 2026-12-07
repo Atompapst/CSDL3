@@ -76,6 +76,86 @@ namespace CSDL {
         }
 
         /// <summary>
+        ///     Registers one native reference to a resource SDL refcounts per open: opening an
+        ///     already-open joystick, gamepad, haptic or sensor hands back the same pointer with its
+        ///     count raised, and only the matching number of close calls frees it. Every call here
+        ///     owes exactly one <see cref="ReleaseShared{T}" /> and one native close.
+        /// </summary>
+        /// <remarks>
+        ///     A slot that so far only held views (see <see cref="AcquireView{T}" />) is promoted in
+        ///     place: it keeps its generation, so earlier views stay live, but it loses its owner,
+        ///     because this reference keeps the resource open no matter who else had it.
+        /// </remarks>
+        internal static HandleId<T> AcquireCounted<T>(NativePtr<T> pointer) where T : unmanaged {
+            if (pointer.IsNull) return default;
+
+            // Outside the lock on purpose - see Acquire.
+            ushort tag = TypeTag<T>.Value;
+
+            lock (Gate) {
+                if (Interned.TryGetValue(pointer.Ptr, out int existing)) {
+                    ref Slot known = ref SegmentOf(existing)[existing & SegmentMask];
+
+                    if (known.TypeTag == tag && IsOwnerChainAliveLocked(known.Owner)) {
+                        if (known.Kind == HandleKind.Owned) {
+                            known.RefCount++;
+                        } else {
+                            known.Kind = HandleKind.Owned;
+                            known.Owner = 0;
+                            known.SurvivesOwner = false;
+                            known.RefCount = 1;
+                        }
+
+                        return new HandleId<T>(Pack(existing, known.Generation, view: false));
+                    }
+
+                    // A different type at this address, or one whose owner is gone: the old
+                    // resource was freed and malloc reused the address.
+                    RetireLocked(existing);
+                }
+
+                return CreateSlotLocked(pointer, HandleKind.Owned, default, tag, survivesOwner: false);
+            }
+        }
+
+        /// <summary>
+        ///     Names a resource without taking a reference: the result is always a view, so disposing
+        ///     it never gives anything back - not even when this call is the one that created the slot.
+        /// </summary>
+        /// <remarks>
+        ///     For refcounted resources (see <see cref="AcquireCounted{T}" />) a non-view handle must
+        ///     only ever come from an actual open; otherwise disposing a borrowed copy would release a
+        ///     reference somebody else holds.
+        /// </remarks>
+        /// <param name="pointer">The resource SDL looked up.</param>
+        /// <param name="owner">The resource SDL closes it together with, or <see cref="OwnerId.None" />.</param>
+        internal static HandleId<T> AcquireView<T>(NativePtr<T> pointer, OwnerId owner = default) where T : unmanaged {
+            if (pointer.IsNull) return default;
+
+            // Outside the lock on purpose - see Acquire.
+            ushort tag = TypeTag<T>.Value;
+
+            lock (Gate) {
+                if (Interned.TryGetValue(pointer.Ptr, out int existing)) {
+                    ref Slot known = ref SegmentOf(existing)[existing & SegmentMask];
+                    if (known.TypeTag == tag && IsOwnerChainAliveLocked(known.Owner)) {
+                        return new HandleId<T>(Pack(existing, known.Generation, view: true));
+                    }
+
+                    RetireLocked(existing);
+                }
+
+                HandleId<T> created = CreateSlotLocked(pointer, HandleKind.Borrowed, owner, tag, survivesOwner: false);
+                int slot = (int)((uint)created.Value & SlotMask);
+                ref Slot entry = ref SegmentOf(slot)[slot & SegmentMask];
+
+                // Nobody holds a reference: the slot only exists so that views can resolve.
+                entry.RefCount = 0;
+                return new HandleId<T>(Pack(slot, entry.Generation, view: true));
+            }
+        }
+
+        /// <summary>
         ///     Takes one more reference to the resource this handle already names.
         /// </summary>
         /// <returns><see langword="false" /> if the handle is no longer live, in which case nothing was taken.</returns>
