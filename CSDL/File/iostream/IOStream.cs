@@ -6,24 +6,18 @@ using System.Runtime.InteropServices;
 using CSDL.Extensions;
 
 namespace CSDL.File {
-    public partial class IOStream : NativeHandle<Opaque.SdlIOStream> {
-        private int _trackLeaseCount;
-        private NativePtr<Opaque.SdlIOStream> _deferredHandle;
+    public readonly partial struct IOStream {
+        /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.IOFromFile"/>
+        public IOStream(string file, string mode)
+            : this(SDL.IOFromFile(file, mode).ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.IOFromFile"/>
-        public IOStream(string file, string mode) {
-            Handle = SDL.IOFromFile(file, mode).ThrowIfInvalid();
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.IOFromFile"/>
-        public IOStream(string file, IOStreamMode mode) {
-            Handle = SDL.IOFromFile(file, ModeToString(mode)).ThrowIfInvalid();
-        }
+        public IOStream(string file, IOStreamMode mode)
+            : this(SDL.IOFromFile(file, ModeToString(mode)).ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.IOFromMem"/>
-        public IOStream(IntPtr mem, UIntPtr size) {
-            Handle = SDL.IOFromMem(mem, size).ThrowIfInvalid();
-        }
+        public IOStream(IntPtr mem, UIntPtr size)
+            : this(SDL.IOFromMem(mem, size).ThrowIfInvalid(), HandleKind.Owned) { }
 
         public static IOStream OpenRead(string file) {
             return new IOStream(file, IOStreamMode.Read);
@@ -43,18 +37,6 @@ namespace CSDL.File {
 
         public static IOStream OpenAppend(string file) {
             return new IOStream(file, IOStreamMode.Append);
-        }
-
-        internal IOStream(NativePtr<Opaque.SdlIOStream> handle) {
-            Handle = handle;
-        }
-
-        /// <summary>
-        ///     Wraps a stream that something else owns (e.g. a <see cref="CSDL.Process"/>'s stdio), so
-        ///     disposing this view does not close the underlying stream.
-        /// </summary>
-        internal IOStream(NativePtr<Opaque.SdlIOStream> handle, bool ownsHandle) : base(handle, ownsHandle) {
-            Handle = handle;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.IOFromConstMem"/>
@@ -334,31 +316,5 @@ namespace CSDL.File {
             return result;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.CloseIO"/>
-        protected override void DisposeResource() {
-            if (System.Threading.Volatile.Read(ref _trackLeaseCount) != 0) {
-                _deferredHandle = Handle;
-                return;
-            }
-            SDL.CloseIO(Handle).LogIfFalse();
-            OnCustomIOStreamClosed();
-        }
-
-        protected override void InvalidateResource() {
-            OnCustomIOStreamClosed();
-        }
-
-        internal void AcquireTrackLease() {
-            System.Threading.Interlocked.Increment(ref _trackLeaseCount);
-        }
-
-        internal void ReleaseTrackLease() {
-            if (System.Threading.Interlocked.Decrement(ref _trackLeaseCount) != 0 || _deferredHandle.IsNull) return;
-            SDL.CloseIO(_deferredHandle).LogIfFalse();
-            _deferredHandle = NativePtr<Opaque.SdlIOStream>.Zero;
-            OnCustomIOStreamClosed();
-        }
-
-        partial void OnCustomIOStreamClosed();
     }
 }

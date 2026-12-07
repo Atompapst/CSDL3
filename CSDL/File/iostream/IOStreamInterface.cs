@@ -168,7 +168,26 @@ namespace CSDL.File {
             return id;
         }
 
-        /// <summary>Unregisters everything <see cref="Attach"/> registered under <paramref name="id"/>, freeing the shared userdata GCHandle.</summary>
+        /// <summary>
+        ///     Moves everything <see cref="Attach"/> registered under <paramref name="oldId"/> over to
+        ///     <paramref name="newId"/>.
+        /// </summary>
+        /// <remarks>
+        ///     The ids have to exist before <c>SDL_OpenIO</c> runs, because the function pointers they
+        ///     produce go into the interface struct that call reads. Renaming them onto the stream's own
+        ///     pointer afterwards is what lets <see cref="IOStream"/> be a value type: it finds its
+        ///     callbacks by its pointer instead of carrying a Guid in a field. Renaming a slot that was
+        ///     never registered is a no-op.
+        /// </remarks>
+        internal static void Rehome(string oldId, string newId) {
+            CallbackRegistry.UpdateId<SizeDelegate, SizeDelegateNative>(oldId + ":size", newId + ":size");
+            CallbackRegistry.UpdateId<SeekDelegate, SeekDelegateNative>(oldId + ":seek", newId + ":seek");
+            CallbackRegistry.UpdateId<ReadDelegate, ReadDelegateNative>(oldId + ":read", newId + ":read");
+            CallbackRegistry.UpdateId<WriteDelegate, WriteDelegateNative>(oldId + ":write", newId + ":write");
+            CallbackRegistry.UpdateId<FlushDelegate, FlushDelegateNative>(oldId + ":flush", newId + ":flush");
+            CallbackRegistry.UpdateId<CloseDelegate, CloseDelegateNative>(oldId + ":close", newId + ":close");
+        }
+
         internal static void Detach(string id) {
             CallbackRegistry.Unregister<SizeDelegate, SizeDelegateNative>(id + ":size");
             CallbackRegistry.Unregister<SeekDelegate, SeekDelegateNative>(id + ":seek");
