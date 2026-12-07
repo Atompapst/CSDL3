@@ -4,7 +4,7 @@
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public partial class Renderer {
+    public readonly partial struct Renderer {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderTexture"/>
         public bool RenderTexture(Texture texture, FRect? srcRect, FRect? dstRect) {
             ref readonly FRect srcRef = ref srcRect.AsRef(out FRect srcVal);

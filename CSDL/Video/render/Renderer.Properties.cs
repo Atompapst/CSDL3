@@ -5,17 +5,32 @@ using System;
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public partial class Renderer {
-        private Color _clearColor = new Color(34, 54, 69);
-        private Presentation? _logicalPresentation;
+    public readonly partial struct Renderer {
+        /// <summary>The renderer property this library stores <see cref="ClearColor"/> under.</summary>
+        private const string ClearColorProperty = "csdl.renderer.clear_color";
+
+        private static readonly Color DefaultClearColor = new Color(34, 54, 69);
 
         /// <summary>
         /// Gets or sets the color used to clear this renderer's target in <see cref="Clear"/>.
         /// </summary>
+        /// <remarks>
+        /// SDL has no clear colour of its own, so this one is kept in the renderer's own property set
+        /// rather than in a field. That is per renderer rather than per handle: setting it through one
+        /// copy of the handle is visible through every other, and it is reclaimed when SDL destroys the
+        /// renderer.
+        /// </remarks>
         /// <seealso cref="Clear"/>
         public Color ClearColor {
-            get => _clearColor;
-            set => _clearColor = value;
+            get {
+                long packed = new Properties.NumberProperty(GetProperties(), ClearColorProperty).Get(-1);
+                if (packed < 0) return DefaultClearColor;
+                return new Color((byte)(packed >> 24), (byte)(packed >> 16), (byte)(packed >> 8), (byte)packed);
+            }
+            set {
+                long packed = ((long)value.R << 24) | ((long)value.G << 16) | ((long)value.B << 8) | value.A;
+                new Properties.NumberProperty(GetProperties(), ClearColorProperty).Set(packed);
+            }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRendererName"/>
@@ -82,7 +97,7 @@ namespace CSDL.Video {
         public bool ClipEnabled => SDL.RenderClipEnabled(Handle);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderLogicalPresentation"/>
-        public Presentation LogicalPresentation => _logicalPresentation ?? GetLogicalPresentation();
+        public Presentation LogicalPresentation => GetLogicalPresentation();
 
         /// <summary>
         /// <c>true</c> if this renderer is the GPU-backed renderer (see <see cref="Macros.GPURenderer"/>).
@@ -222,11 +237,7 @@ namespace CSDL.Video {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderLogicalPresentation"/>
         public bool SetLogicalPresentation(int width, int height, RendererLogicalPresentation presentation) {
-            bool ok = SDL.SetRenderLogicalPresentation(Handle, width, height, presentation).LogIfFalse();
-            if (ok) {
-                _logicalPresentation = new Presentation(width, height, presentation);
-            }
-            return ok;
+            return SDL.SetRenderLogicalPresentation(Handle, width, height, presentation).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderScale"/>

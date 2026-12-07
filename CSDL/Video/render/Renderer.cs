@@ -1,86 +1,61 @@
-// SPDX-FileCopyrightText: 2026 Christof Ignacy
+﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
-using System.Collections.Generic;
 using CSDL.Extensions;
-using CSDL.GPU;
 
 namespace CSDL.Video {
-    public partial class Renderer : NativeHandle<CSDL.Opaque.SdlRenderer> {
-        private readonly List<WeakReference<Internal.InvalidationRegistration>> _children = new List<WeakReference<Internal.InvalidationRegistration>>();
-
+    public readonly partial struct Renderer {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateRenderer"/>
-        public Renderer(Window window, string? name = null) {
-            CreateRenderer(window, name);
-            window.RegisterChild(Invalidation);
-        }
+        /// <remarks>
+        ///     This renderer names <paramref name="window"/> as its owner, so destroying the window makes
+        ///     it - and every texture under it - stale at once, which is what SDL does to them natively.
+        ///     <para>
+        ///         It still has to be disposed separately. SDL tears a window's renderer down without
+        ///         freeing it so that the two can be destroyed in either order; see
+        ///         <see cref="Dispose"/>.
+        ///     </para>
+        /// </remarks>
+        public Renderer(Window window, string? name = null)
+            : this(SDL.CreateRenderer(window.Handle, name).ThrowIfInvalid(), HandleKind.Owned, window.AsOwner,
+                   outlivesWindow: true) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateSoftwareRenderer"/>
-        public Renderer(Surface surface) {
-            CreateSoftwareRenderer(surface);
-        }
+        /// <remarks>
+        ///     A software renderer draws into <paramref name="surface"/> and is worthless without it, so
+        ///     it is owned by the surface: freeing the surface makes the renderer stale rather than
+        ///     leaving it pointed at reclaimed pixels.
+        ///     <para>
+        ///         Unlike a window's renderer this one has to be disposed <em>before</em> its surface.
+        ///         SDL ties the two together in no way at all, and <c>SDL_DestroyRenderer</c> flushes
+        ///         pending commands into the surface on its way out. Disposing it afterwards is a no-op
+        ///         rather than a flush, which costs the renderer allocation until <c>SDL_Quit</c>.
+        ///     </para>
+        /// </remarks>
+        public Renderer(Surface surface)
+            : this(SDL.CreateSoftwareRenderer(surface.Handle).ThrowIfInvalid(), HandleKind.Owned, surface.AsOwner) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateRendererWithProperties"/>
-        public Renderer(RendererCreateProperties properties) {
-            CreateRenderer(properties);
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateGPURenderer"/>
-        public Renderer(GPUDevice? device = null, Window? window = null) {
-            CreateGPU(device, window);
-        }
-
-        internal Renderer(NativePtr<CSDL.Opaque.SdlRenderer> renderer, bool ownsHandle = false) : base(renderer, ownsHandle) { }
+        /// <remarks>
+        ///     The window, if any, is named inside <paramref name="properties"/> and is not read back
+        ///     here, so this renderer has no owner and has to be disposed on its own. Prefer
+        ///     <see cref="Renderer(Window, string)"/> when the window is known.
+        /// </remarks>
+        public Renderer(RendererCreateProperties properties)
+            : this(SDL.CreateRendererWithProperties(properties.Handle).ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderer"/>
+        /// <remarks>
+        ///     A view of the window's existing renderer: it resolves and compares as the same handle the
+        ///     creator holds, and disposing it does nothing.
+        /// </remarks>
         public static Renderer GetRenderer(Window window) {
-            NativePtr<CSDL.Opaque.SdlRenderer> r = window.GetRenderer();
-            return new Renderer(r);
+            return new Renderer(window.GetRenderer(), HandleKind.Borrowed, window.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRendererFromTexture"/>
+        /// <inheritdoc cref="GetRenderer(Window)" path="/remarks"/>
         public static Renderer GetRenderer(Texture texture) {
-            NativePtr<CSDL.Opaque.SdlRenderer> r = SDL.GetRendererFromTexture(texture.Handle).LogIfInvalid();
-            return new Renderer(r);
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateRenderer"/>
-        private void CreateRenderer(Window window, string? name) {
-            Handle = SDL.CreateRenderer(window.Handle, name).ThrowIfInvalid();
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateRendererWithProperties"/>
-        private void CreateRenderer(RendererCreateProperties properties) {
-            Handle = SDL.CreateRendererWithProperties(properties.Handle).ThrowIfInvalid();
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateSoftwareRenderer"/>
-        private void CreateSoftwareRenderer(Surface surface) {
-            Handle = SDL.CreateSoftwareRenderer(surface.Handle).ThrowIfInvalid();
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.DestroyRenderer"/>
-        protected override void DisposeResource() {
-            SDL.DestroyRenderer(Handle);
-            InvalidateChildren();
-        }
-
-        protected override void InvalidateResource() {
-            InvalidateChildren();
-        }
-
-        internal void RegisterChild(Internal.InvalidationRegistration child) {
-            _children.Add(new WeakReference<Internal.InvalidationRegistration>(child));
-        }
-
-        private void InvalidateChildren() {
-            foreach (WeakReference<Internal.InvalidationRegistration> child in _children) {
-                if (child.TryGetTarget(out Internal.InvalidationRegistration? target)) {
-                    target.Invalidate();
-                }
-            }
-            _children.Clear();
+            return new Renderer(SDL.GetRendererFromTexture(texture.Handle).LogIfInvalid(), HandleKind.Borrowed);
         }
     }
 }

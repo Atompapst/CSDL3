@@ -5,26 +5,20 @@ using System;
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public partial class Renderer {
+    public readonly partial struct Renderer {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTexture"/>
         public Texture CreateTexture(PixelFormat format, TextureAccess access, int width, int height) {
-            Texture texture = new Texture(SDL.CreateTexture(Handle, format, access, width, height).ThrowIfInvalid(), true);
-            RegisterChild(texture.Invalidation);
-            return texture;
+            return new Texture(SDL.CreateTexture(Handle, format, access, width, height).ThrowIfInvalid(), HandleKind.Owned, AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTextureFromSurface"/>
         public Texture CreateTexture(Surface surface) {
-            Texture texture = new Texture(SDL.CreateTextureFromSurface(Handle, surface.Handle).ThrowIfInvalid(), true);
-            RegisterChild(texture.Invalidation);
-            return texture;
+            return new Texture(SDL.CreateTextureFromSurface(Handle, surface.Handle).ThrowIfInvalid(), HandleKind.Owned, AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTextureWithProperties"/>
         public Texture CreateTextureWithProperties(TextureCreateProperties props) {
-            Texture texture = new Texture(SDL.CreateTextureWithProperties(Handle, props.Handle).ThrowIfInvalid(), true);
-            RegisterChild(texture.Invalidation);
-            return texture;
+            return new Texture(SDL.CreateTextureWithProperties(Handle, props.Handle).ThrowIfInvalid(), HandleKind.Owned, AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.FlushRenderer"/>
@@ -39,7 +33,7 @@ namespace CSDL.Video {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderClear"/>
         public bool Clear() {
             Color previousDrawColor = DrawColor;
-            SetDrawColor(_clearColor);
+            SetDrawColor(ClearColor);
             bool ok = SDL.RenderClear(Handle).LogIfFalse();
             SetDrawColor(previousDrawColor);
             return ok;
@@ -57,17 +51,19 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderTarget"/>
-        public Texture? GetTarget() {
-            NativePtr<TextureData> target = SDL.GetRenderTarget(Handle);
-            if (target.IsNull) {
-                return null;
-            }
-            return new Texture(target);
+        /// <returns>
+        ///     The current render target as a borrowed view, or <see langword="default"/> when the
+        ///     renderer draws to its window. Disposing the view does nothing - it does not own the texture.
+        /// </returns>
+        public Texture GetTarget() {
+            return new Texture(SDL.GetRenderTarget(Handle));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderTarget"/>
-        public bool SetTarget(Texture? texture) {
-            return SDL.SetRenderTarget(Handle, texture?.Handle ?? IntPtr.Zero).LogIfFalse();
+        /// <param name="texture">the target, or <see langword="default"/> to draw to the window again.</param>
+        public bool SetTarget(Texture texture) {
+            NativePtr<TextureData> target = texture.IsDefault ? NativePtr<TextureData>.Zero : texture.Handle;
+            return SDL.SetRenderTarget(Handle, target).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderWindow"/>
