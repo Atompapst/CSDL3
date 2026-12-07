@@ -31,9 +31,12 @@ namespace CSDL.Video {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetGPURendererDevice"/>
         private GPUDevice GetGPUDevice() {
-            // The device belongs to the renderer - whoever passed it in owns it, and one SDL created
-            // itself dies with the renderer - so the wrapper handed out here never owns the handle.
-            return new GPUDevice(SDL.GetGPURendererDevice(Handle), HandleKind.Borrowed);
+            // The wrapper handed out here never owns the device. One the caller passed in is already
+            // known, so this is a view of the caller's handle and keeps its lifetime. One SDL created
+            // itself is destroyed by SDL_DestroyRenderer (SDL_render_gpu.c GPU_DestroyRenderer), so
+            // it is registered under this renderer and goes stale with it - together with every
+            // shader, buffer or texture made from it.
+            return new GPUDevice(SDL.GetGPURendererDevice(Handle), HandleKind.Borrowed, AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderMetalCommandEncoder"/>

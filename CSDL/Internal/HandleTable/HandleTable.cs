@@ -243,13 +243,50 @@ namespace CSDL {
         /// <summary>
         ///     Moves a live resource under a different owner, for the few SDL calls that re-home one.
         /// </summary>
+        /// <param name="id">The resource to move.</param>
+        /// <param name="owner">Its new owner, or <see cref="OwnerId.None" />.</param>
+        /// <param name="survivesOwner">
+        ///     The new value of the slot's <c>SurvivesOwner</c> bit, or <see langword="null" /> to keep
+        ///     it. A renderer moved onto a window needs it, one moved onto a surface must lose it.
+        /// </param>
         /// <returns><see langword="false" /> if the handle is no longer live, in which case nothing moved.</returns>
-        internal static bool Reparent<T>(HandleId<T> id, OwnerId owner) where T : unmanaged {
+        internal static bool Reparent<T>(HandleId<T> id, OwnerId owner, bool? survivesOwner = null) where T : unmanaged {
             if (id.IsDefault) return false;
 
             lock (Gate) {
                 if (!TryGetLiveSlotLocked(id.Value, out int slot)) return false;
-                SegmentOf(slot)[slot & SegmentMask].Owner = owner.Value;
+                ref Slot entry = ref SegmentOf(slot)[slot & SegmentMask];
+                entry.Owner = owner.Value;
+                if (survivesOwner is bool survives) entry.SurvivesOwner = survives;
+                return true;
+            }
+        }
+
+        /// <summary>
+        ///     The handle this table already holds for <paramref name="pointer" />, as an owner for
+        ///     something SDL created underneath it.
+        /// </summary>
+        /// <remarks>
+        ///     For SDL calls that name the parent only indirectly - a renderer created from a
+        ///     properties set, say - and so leave the wrapper to find out what it was.
+        /// </remarks>
+        /// <returns>
+        ///     <see langword="false" /> if the pointer is unknown, belongs to another type or is no
+        ///     longer live; then there is no owner to give.
+        /// </returns>
+        internal static bool TryFindOwner<T>(NativePtr<T> pointer, out OwnerId owner) where T : unmanaged {
+            owner = default;
+            if (pointer.IsNull) return false;
+
+            ushort tag = TypeTag<T>.Value;
+
+            lock (Gate) {
+                if (!Interned.TryGetValue(pointer.Ptr, out int slot)) return false;
+
+                ref Slot entry = ref SegmentOf(slot)[slot & SegmentMask];
+                if (entry.TypeTag != tag || !IsOwnerChainAliveLocked(entry.Owner)) return false;
+
+                owner = new OwnerId(Pack(slot, entry.Generation, view: false));
                 return true;
             }
         }

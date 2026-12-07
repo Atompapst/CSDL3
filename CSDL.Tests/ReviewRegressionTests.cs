@@ -17,7 +17,7 @@ namespace CSDL3.Tests {
     ///     names the SDL behaviour it depends on.
     /// </summary>
     [Collection(SdlCollection.Name)]
-    public sealed class ReviewRegressionTests {
+    public sealed class ReviewRegressionTests : VideoSubsystemScope {
         [Fact]
         public void SetScancodeName_NameOutlivesTheCall() {
             // SDL_keymap.c SDL_SetScancodeName stores the pointer instead of copying the string.

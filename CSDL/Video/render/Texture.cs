@@ -198,18 +198,25 @@ namespace CSDL.Video {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.LockTextureToSurface"/>
         /// <returns>The locked region as a surface, or <see langword="default"/> if locking failed.</returns>
+        /// <remarks>
+        ///     SDL owns the surface and frees it in <see cref="Unlock"/> (and when the texture is
+        ///     destroyed), so it is a child of this texture: every copy of it goes stale at either
+        ///     point. Disposing it yourself is not needed and frees nothing.
+        /// </remarks>
         public Surface LockToSurface(Rect? rect) {
             ref readonly Rect rectRef = ref rect.AsRef(out Rect rectVal);
             nint surface = 0;
             if (!SDL.LockTextureToSurface(Handle, in rectRef, NativePtr<nint>.FromRef(ref surface)).LogIfFalse()) {
                 return default;
             }
-            return new Surface(surface);
+            return new Surface(surface, HandleKind.Borrowed, AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.UnlockTexture"/>
+        /// <remarks>Also retires the surface <see cref="LockToSurface"/> handed out, which SDL frees here.</remarks>
         public void Unlock() {
             SDL.UnlockTexture(Handle);
+            HandleTable.InvalidateOwnedBy<SurfaceData>(AsOwner);
         }
 
 

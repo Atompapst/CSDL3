@@ -1,6 +1,7 @@
 ﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
+using System;
 using CSDL.Extensions;
 
 namespace CSDL.Video {
@@ -36,12 +37,41 @@ namespace CSDL.Video {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateRendererWithProperties"/>
         /// <remarks>
-        ///     The window, if any, is named inside <paramref name="properties"/> and is not read back
-        ///     here, so this renderer has no owner and has to be disposed on its own. Prefer
-        ///     <see cref="Renderer(Window, string)"/> when the window is known.
+        ///     SDL ties the renderer to the window or surface named inside
+        ///     <paramref name="properties"/>, so it is read back after creation and becomes the owner,
+        ///     exactly as with <see cref="Renderer(Window, string)"/> and <see cref="Renderer(Surface)"/>.
+        ///     Without one of those - or with a window or surface CSDL does not know - the renderer has
+        ///     no owner and has to be disposed on its own.
         /// </remarks>
-        public Renderer(RendererCreateProperties properties)
-            : this(SDL.CreateRendererWithProperties(properties.Handle).ThrowIfInvalid(), HandleKind.Owned) { }
+        public Renderer(RendererCreateProperties properties) {
+            NativePtr<CSDL.Opaque.SdlRenderer> renderer =
+                SDL.CreateRendererWithProperties(properties.Handle).ThrowIfInvalid();
+            OwnerId owner = OwnerOfTarget(renderer, out bool outlivesOwner);
+            _id = HandleTable.Acquire(renderer, HandleKind.Owned, owner, outlivesOwner);
+        }
+
+        /// <summary>
+        ///     Whatever SDL destroys <paramref name="renderer" /> together with, as SDL itself recorded
+        ///     it: the window it presents to, or else the surface a software renderer draws into.
+        /// </summary>
+        /// <param name="renderer">The renderer to look up.</param>
+        /// <param name="outlivesOwner">
+        ///     Whether one release is still owed after the owner is gone - true for a window, whose
+        ///     destruction only tears the renderer down (<c>SDL_DestroyRendererWithoutFreeing</c>).
+        /// </param>
+        private static OwnerId OwnerOfTarget(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out bool outlivesOwner) {
+            outlivesOwner = false;
+
+            NativePtr<CSDL.Opaque.SdlWindow> window = SDL.GetRenderWindow(renderer);
+            if (!window.IsNull) {
+                outlivesOwner = true;
+                return HandleTable.TryFindOwner(window, out OwnerId windowOwner) ? windowOwner : OwnerId.None;
+            }
+
+            NativePtr<SurfaceData> surface = CSDL.SDL.GetPointerProperty(
+                SDL.GetRendererProperties(renderer), Props.RendererSurfacePointer, IntPtr.Zero);
+            return HandleTable.TryFindOwner(surface, out OwnerId surfaceOwner) ? surfaceOwner : OwnerId.None;
+        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderer"/>
         /// <remarks>
@@ -59,17 +89,34 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetSoftwareRendererSurface"/>
-        /// <remarks>Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>).</remarks>
+        /// <remarks>
+        ///     Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>). On success
+        ///     the renderer moves under <paramref name="surface"/>, as with
+        ///     <see cref="Renderer(Surface)"/>: SDL detaches it from any window, so a window's
+        ///     destruction no longer reaches it, but freeing the surface leaves it drawing into
+        ///     reclaimed pixels.
+        /// </remarks>
         public bool SetSoftwareTarget(Surface surface) {
             surface.ThrowIfInvalid(nameof(surface));
-            return SDL.SetSoftwareRendererSurface(Handle, surface.Handle).LogIfFalse();
+            if (!SDL.SetSoftwareRendererSurface(Handle, surface.Handle).LogIfFalse()) return false;
+
+            HandleTable.Reparent(_id, surface.AsOwner, survivesOwner: false);
+            return true;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetSoftwareRendererWindow"/>
-        /// <remarks>Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>).</remarks>
+        /// <remarks>
+        ///     Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>). On success
+        ///     the renderer moves under <paramref name="window"/>, as with
+        ///     <see cref="Renderer(Window, string)"/>: SDL now destroys it - and frees its textures -
+        ///     together with the window, and it still has to be disposed afterwards.
+        /// </remarks>
         public bool SetSoftwareTarget(Window window) {
             window.ThrowIfInvalid(nameof(window));
-            return SDL.SetSoftwareRendererWindow(Handle, window.Handle).LogIfFalse();
+            if (!SDL.SetSoftwareRendererWindow(Handle, window.Handle).LogIfFalse()) return false;
+
+            HandleTable.Reparent(_id, window.AsOwner, survivesOwner: true);
+            return true;
         }
     }
 }
