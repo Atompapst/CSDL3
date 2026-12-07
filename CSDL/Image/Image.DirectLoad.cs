@@ -162,7 +162,7 @@ namespace CSDL.Image {
         }
 
         private static NativePtr<Opaque.SdlIOStream> Stream(IOStream src) {
-            ArgumentNullException.ThrowIfNull(src);
+            src.ThrowIfInvalid(nameof(src));
             return src.Handle;
         }
 
