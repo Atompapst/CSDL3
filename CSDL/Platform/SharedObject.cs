@@ -4,15 +4,16 @@
 using System;
 
 namespace CSDL {
-    public class SharedObject : NativeHandle<Opaque.SdlSharedObject> {
-
-
+    public readonly partial struct SharedObject {
         /// <inheritdoc cref="CSDL.Internal.Docs.SharedObject.LoadObject"/>
-        public void Load(string sofile) {
-            Handle = SDL.LoadObject(sofile);
-            if (Handle.IsNull) {
+        public SharedObject(string sofile) : this(Load(sofile), HandleKind.Owned) { }
+
+        private static NativePtr<Opaque.SdlSharedObject> Load(string sofile) {
+            NativePtr<Opaque.SdlSharedObject> handle = SDL.LoadObject(sofile);
+            if (handle.IsNull) {
                 throw new SDLException($"SDL.LoadObject failed: {Error.GetError()}");
             }
+            return handle;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.SharedObject.LoadFunction"/>
@@ -24,9 +25,5 @@ namespace CSDL {
             return address;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.SharedObject.UnloadObject"/>
-        protected override void DisposeResource() {
-            SDL.UnloadObject(Handle);
-        }
     }
 }

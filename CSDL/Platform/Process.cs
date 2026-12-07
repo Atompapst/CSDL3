@@ -13,25 +13,31 @@ namespace CSDL {
     ///     Disposing this object only releases SDL's bookkeeping - it does not stop the process. Use
     ///     <see cref="Kill"/> for that, and <see cref="Wait"/> to collect the exit code.
     /// </remarks>
-    public sealed class Process : NativeHandle<Opaque.SdlProcess> {
+    public readonly partial struct Process {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Process.CreateProcess"/>
         /// <param name="args">the executable in <c>args[0]</c>, followed by its arguments. The trailing NULL C wants is added here.</param>
         /// <param name="pipeStdio"><see langword="true"/> to pipe the process's stdin/stdout so <see cref="Input"/>, <see cref="Output"/> and <see cref="ReadAll"/> can be used.</param>
-        public Process(string[] args, bool pipeStdio = false) {
+        public Process(string[] args, bool pipeStdio = false)
+            : this(Spawn(args, pipeStdio), HandleKind.Owned) { }
+
+        private static NativePtr<Opaque.SdlProcess> Spawn(string[] args, bool pipeStdio) {
             ArgumentNullException.ThrowIfNull(args);
             if (args.Length == 0) {
                 throw new ArgumentException("args must at least contain the path to the executable.", nameof(args));
             }
 
             using NativeStringArray.Native argv = NativeStringArray.AllocateNullTerminated(args);
-            Handle = SDL.CreateProcess(argv.Ptr, pipeStdio).ThrowIfInvalid(nameof(SDL.CreateProcess));
+            return SDL.CreateProcess(argv.Ptr, pipeStdio).ThrowIfInvalid(nameof(SDL.CreateProcess));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Process.CreateProcessWithProperties"/>
-        public Process(ProcessCreateProperties properties) {
+        public Process(ProcessCreateProperties properties)
+            : this(SpawnWithProperties(properties), HandleKind.Owned) { }
+
+        private static NativePtr<Opaque.SdlProcess> SpawnWithProperties(ProcessCreateProperties properties) {
             ArgumentNullException.ThrowIfNull(properties);
-            Handle = SDL.CreateProcessWithProperties(properties.Handle).ThrowIfInvalid(nameof(SDL.CreateProcessWithProperties));
+            return SDL.CreateProcessWithProperties(properties.Handle).ThrowIfInvalid(nameof(SDL.CreateProcessWithProperties));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Process.GetProcessProperties"/>
@@ -45,21 +51,13 @@ namespace CSDL {
         ///     The stream belongs to the process and is closed when this object is disposed, so the
         ///     returned view must not be closed by the caller.
         /// </remarks>
-        public IOStream? Input {
-            get {
-                NativePtr<Opaque.SdlIOStream> stream = SDL.GetProcessInput(Handle);
-                return stream.IsNull ? null : new IOStream(stream, false);
-            }
-        }
+        /// <returns>The piped stream, or <see langword="default"/> if stdio was not piped.</returns>
+        public IOStream Input => new IOStream(SDL.GetProcessInput(Handle), HandleKind.Borrowed, AsOwner);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Process.GetProcessOutput"/>
         /// <inheritdoc cref="Input" path="/remarks"/>
-        public IOStream? Output {
-            get {
-                NativePtr<Opaque.SdlIOStream> stream = SDL.GetProcessOutput(Handle);
-                return stream.IsNull ? null : new IOStream(stream, false);
-            }
-        }
+        /// <returns>The piped stream, or <see langword="default"/> if stdio was not piped.</returns>
+        public IOStream Output => new IOStream(SDL.GetProcessOutput(Handle), HandleKind.Borrowed, AsOwner);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Process.KillProcess"/>
         public bool Kill(bool force = false) {
@@ -113,8 +111,5 @@ namespace CSDL {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Process.DestroyProcess"/>
-        protected override void DisposeResource() {
-            SDL.DestroyProcess(Handle);
-        }
     }
 }
