@@ -297,9 +297,9 @@ namespace CSDL {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.GetWindowFromEvent"/> 
-        public static Video.Window? GetWindowFromEvent(in Event @event) {
-            NativePtr<Opaque.SdlWindow> ptr = new NativePtr<Opaque.SdlWindow>(SDL.GetWindowFromEvent(in @event));
-            return ptr.IsNull ? null : new Video.Window(ptr);
+        /// <returns>The window the event came from, or <see langword="default"/> if it came from none.</returns>
+        public static Video.Window GetWindowFromEvent(in Event @event) {
+            return new Video.Window(new NativePtr<Opaque.SdlWindow>(SDL.GetWindowFromEvent(in @event)));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.GetEventDescription"/>
