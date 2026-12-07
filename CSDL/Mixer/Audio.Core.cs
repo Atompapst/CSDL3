@@ -14,10 +14,6 @@ namespace CSDL.Mixer {
             _id = HandleTable.Acquire(handle, kind, owner);
         }
 
-        /// <summary>
-        ///     The live pointer behind this handle.
-        /// </summary>
-        /// <exception cref="ObjectDisposedException">The resource is gone.</exception>
         internal NativePtr<Opaque.SdlAudio> Handle => HandleTable.Resolve(_id);
 
         /// <inheritdoc cref="INativeHandle.NativePointer" />

@@ -7,11 +7,6 @@ using CSDL.Properties;
 namespace CSDL.Mixer {
     public readonly partial struct Track : INativeHandle, IEquatable<Track> {
         private readonly HandleId<Opaque.SdlTrack> _id;
-
-        /// <summary>
-        ///     Serialises "tell SDL_mixer" against "record it in the registry" for every track at once.
-        /// </summary>
-        /// <inheritdoc cref="CSDL.Audio.AudioStream" />
         private static readonly object CallbackLock = new object();
 
         /// <summary>The table id of the stream this track holds a reference on, or 0 for none.</summary>
@@ -27,31 +22,58 @@ namespace CSDL.Mixer {
             _id = HandleTable.Acquire(handle, kind, owner);
         }
 
-        /// <summary>The <see cref="CallbackRegistry" /> key of this track's cooked-mix callback.</summary>
         internal static string CookedCallbackIdFor(nint track) {
             return $"trackcooked:{track}";
         }
 
-        /// <inheritdoc cref="CookedCallbackIdFor" />
         internal static string RawCallbackIdFor(nint track) {
             return $"trackraw:{track}";
         }
 
-        /// <inheritdoc cref="CookedCallbackIdFor" />
         internal static string StoppedCallbackIdFor(nint track) {
             return $"trackstopped:{track}";
         }
 
-        /// <summary>
-        ///     The live pointer behind this handle.
-        /// </summary>
-        /// <exception cref="ObjectDisposedException">
-        ///     The track is gone, or the mixer that created it is.
-        /// </exception>
         internal NativePtr<Opaque.SdlTrack> Handle => HandleTable.Resolve(_id);
 
+        internal void AdoptInput(CSDL.Audio.AudioStream stream) {
+            uint properties = InputProperties();
+            if (properties == 0) return;
+
+            (long previousStream, long previousIO) = TakeNotes(properties);
+            if (stream.AddRef()) {
+                new NumberProperty(properties, InputAudioStreamProperty).Set(stream.TableId.Value);
+            }
+            ReleaseInputs(previousStream, previousIO);
+        }
+
+        internal void AdoptInput(File.IOStream io) {
+            uint properties = InputProperties();
+            if (properties == 0) return;
+
+            (long previousStream, long previousIO) = TakeNotes(properties);
+            if (io.AddRef()) {
+                new NumberProperty(properties, InputIOStreamProperty).Set(io.TableId.Value);
+            }
+            ReleaseInputs(previousStream, previousIO);
+        }
+
+        internal void ReleaseInputs() {
+            (long stream, long io) = TakeInputs(Handle);
+            ReleaseInputs(stream, io);
+        }
+
+        internal static (long Stream, long IO) TakeInputs(NativePtr<Opaque.SdlTrack> track) {
+            uint properties = SDL.GetTrackProperties(track);
+            return properties == 0 ? default : TakeNotes(properties);
+        }
+
+        internal static void ReleaseInputs(long stream, long io) {
+            if (stream != 0) CSDL.Audio.AudioStream.FromTableId(stream).Dispose();
+            if (io != 0) File.IOStream.FromTableId(io).Dispose();
+        }
+
         /// <inheritdoc cref="INativeHandle.NativePointer" />
-        /// <remarks>Returns <c>0</c> rather than throwing once the track is gone.</remarks>
         public nint NativePointer => HandleTable.PointerOrZero(_id);
 
         /// <inheritdoc cref="INativeHandle.IsValid" />
@@ -65,9 +87,9 @@ namespace CSDL.Mixer {
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlTrack> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
 
-            // Before the track goes: the notes saying what this track owes are in its property set,
-            // which SDL_mixer frees along with it.
-            ReleaseInputs(handle);
+            // The notes live in the track's property set, which SDL_mixer frees with the track. The inputs
+            // themselves are released only after the track is gone, since the mixer thread may still read them.
+            (long stream, long io) = TakeInputs(handle);
 
             lock (CallbackLock) {
                 SDL.SetTrackCookedCallback(handle, null!, IntPtr.Zero);
@@ -79,75 +101,9 @@ namespace CSDL.Mixer {
             }
 
             SDL.DestroyTrack(handle);
+            ReleaseInputs(stream, io);
         }
 
-        /// <summary>
-        ///     Takes a reference on this track's new input and notes it in the track's property set,
-        ///     giving back the reference the previous input held.
-        /// </summary>
-        internal void AdoptInput(CSDL.Audio.AudioStream stream) {
-            uint properties = InputProperties();
-            if (properties == 0) return;
-
-            (long previousStream, long previousIO) = TakeNotes(properties);
-            if (stream.AddRef()) {
-                new NumberProperty(properties, InputAudioStreamProperty).Set(stream.TableId.Value);
-            }
-            Release(previousStream, previousIO);
-        }
-
-        /// <inheritdoc cref="AdoptInput(CSDL.Audio.AudioStream)" />
-        internal void AdoptInput(File.IOStream io) {
-            uint properties = InputProperties();
-            if (properties == 0) return;
-
-            (long previousStream, long previousIO) = TakeNotes(properties);
-            //TODO does not work if (io.AddRef()) {
-            //     new NumberProperty(properties, InputIOStreamProperty).Set(io.TableId.Value);
-            // }
-            Release(previousStream, previousIO);
-        }
-
-        private uint InputProperties() {
-            uint properties = SDL.GetTrackProperties(Handle);
-            if (properties == 0) Error.LogError(nameof(SDL.GetTrackProperties));
-            return properties;
-        }
-
-        /// <summary>Gives back whichever input reference this track is holding, if any.</summary>
-        internal void ReleaseInputs() {
-            ReleaseInputs(Handle);
-        }
-
-        private static void ReleaseInputs(NativePtr<Opaque.SdlTrack> track) {
-            uint properties = SDL.GetTrackProperties(track);
-            if (properties == 0) return;
-
-            (long stream, long io) = TakeNotes(properties);
-            Release(stream, io);
-        }
-
-        /// <summary>
-        ///     Reads both notes and clears them, so each reference is given back exactly once.
-        /// </summary>
-        private static (long Stream, long IO) TakeNotes(uint properties) {
-            return (Take(properties, InputAudioStreamProperty), Take(properties, InputIOStreamProperty));
-        }
-
-        private static long Take(uint properties, string property) {
-            NumberProperty slot = new NumberProperty(properties, property);
-            long id = slot.Get(0);
-            if (id != 0) slot.Clear();
-            return id;
-        }
-
-        /// <remarks>A note whose handle is no longer live rebuilds into one that releases nothing.</remarks>
-        private static void Release(long stream, long io) {
-            if (stream != 0) CSDL.Audio.AudioStream.FromTableId(stream).Dispose();
-            //TODO if (io != 0) File.IOStream.FromTableId(io).Dispose();
-        }
-
-        /// <summary>Two wrappers around the same track are equal, whoever created them.</summary>
         public bool Equals(Track other) {
             return _id == other._id;
         }
@@ -170,6 +126,23 @@ namespace CSDL.Mixer {
 
         public override string ToString() {
             return $"{nameof(Track)}({_id})";
+        }
+
+        private uint InputProperties() {
+            uint properties = SDL.GetTrackProperties(Handle);
+            if (properties == 0) Error.LogError(nameof(SDL.GetTrackProperties));
+            return properties;
+        }
+
+        private static (long Stream, long IO) TakeNotes(uint properties) {
+            return (Take(properties, InputAudioStreamProperty), Take(properties, InputIOStreamProperty));
+        }
+
+        private static long Take(uint properties, string property) {
+            NumberProperty slot = new NumberProperty(properties, property);
+            long id = slot.Get(0);
+            if (id != 0) slot.Clear();
+            return id;
         }
     }
 }

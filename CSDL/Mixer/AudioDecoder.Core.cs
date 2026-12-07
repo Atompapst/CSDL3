@@ -14,10 +14,6 @@ namespace CSDL.Mixer {
             _id = HandleTable.Acquire(handle, kind, owner);
         }
 
-        /// <summary>
-        ///     The live pointer behind this handle.
-        /// </summary>
-        /// <exception cref="ObjectDisposedException">The resource is gone.</exception>
         internal NativePtr<Opaque.SdlAudioDecoder> Handle => HandleTable.Resolve(_id);
 
         /// <inheritdoc cref="INativeHandle.NativePointer" />
@@ -37,7 +33,6 @@ namespace CSDL.Mixer {
             }
         }
 
-        /// <summary>Two wrappers around the same resource are equal, whoever created them.</summary>
         public bool Equals(AudioDecoder other) {
             return _id == other._id;
         }
