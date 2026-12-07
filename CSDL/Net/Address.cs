@@ -10,12 +10,10 @@ namespace CSDL.Net {
     /// A network address, obtained by resolving a hostname or IP string. Reference-counted
     /// internally by SDL_net; disposing this drops CSDL's reference.
     /// </summary>
-    public sealed class Address : NativeHandle<Opaque.SdlAddress>, IComparable<Address> {
-        static Address() {
+    public readonly partial struct Address {
+        private static void EnsureInitialized() {
             Net.EnsureInitialized();
         }
-
-        internal Address(NativePtr<Opaque.SdlAddress> handle, bool ownsHandle) : base(handle, ownsHandle) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.GetAddressStatus"/>
         public Status Status => SDL.GetAddressStatus(Handle);
@@ -27,7 +25,8 @@ namespace CSDL.Net {
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.ResolveHostname"/>
         public static Address Resolve(string hostname) {
-            return new Address(SDL.ResolveHostname(hostname).ThrowIfInvalid(), true);
+            EnsureInitialized();
+            return new Address(SDL.ResolveHostname(hostname).ThrowIfInvalid());
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.WaitUntilResolved"/>
@@ -52,8 +51,10 @@ namespace CSDL.Net {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.CompareAddresses"/>
-        public int CompareTo(Address? other) {
-            if (other is null) return 1;
+        /// <remarks>The zero handle sorts before every real address, the way <c>null</c> used to.</remarks>
+        public int CompareTo(Address other) {
+            if (other.IsDefault) return IsDefault ? 0 : 1;
+            if (IsDefault) return -1;
             return SDL.CompareAddresses(Handle, other.Handle);
         }
 
@@ -62,9 +63,5 @@ namespace CSDL.Net {
             return SDL.GetAddressString(Handle).ToUtf8String() ?? base.ToString();
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Net.UnrefAddress"/>
-        protected override void DisposeResource() {
-            SDL.UnrefAddress(Handle);
-        }
     }
 }

@@ -61,8 +61,7 @@ namespace CSDL.Net {
                 for (int i = 0; i < numAddresses; i++) {
                     // The array only holds a reference for as long as SDL.FreeLocalAddresses
                     // hasn't run yet, so ref each address we want to keep before that happens.
-                    NativePtr<Opaque.SdlAddress> refed = SDL.RefAddress(arrayPtr[i]);
-                    result[i] = new Address(refed, true);
+                    result[i] = new Address(SDL.RefAddress(arrayPtr[i]));
                 }
                 return result;
             }

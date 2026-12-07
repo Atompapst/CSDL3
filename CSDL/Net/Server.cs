@@ -7,14 +7,14 @@ namespace CSDL.Net {
     /// <summary>
     /// Listens for and accepts incoming <see cref="StreamSocket"/> connections from clients.
     /// </summary>
-    public sealed class Server : NativeHandle<Opaque.SdlServer> {
-        static Server() {
-            Net.EnsureInitialized();
-        }
-
+    public readonly partial struct Server {
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.CreateServer"/>
-        public Server(Address? addr = null, ushort port = 0, PropertiesID props = default) {
-            Handle = SDL.CreateServer(addr?.Handle ?? default, port, props).ThrowIfInvalid();
+        public Server(Address addr = default, ushort port = 0, PropertiesID props = default)
+            : this(Listen(addr, port, props), HandleKind.Owned) { }
+
+        private static NativePtr<Opaque.SdlServer> Listen(Address addr, ushort port, PropertiesID props) {
+            Net.EnsureInitialized();
+            return SDL.CreateServer(addr.IsDefault ? default : addr.Handle, port, props).ThrowIfInvalid();
         }
 
         /// <summary>
@@ -22,22 +22,20 @@ namespace CSDL.Net {
         /// waiting. Call this in a loop (or after <see cref="Net.WaitUntilInputAvailable"/>
         /// reports this server as ready) to accept all pending connections.
         /// </summary>
-        /// <param name="client">The newly-accepted client, or <see langword="null"/> if none were pending.</param>
+        /// <param name="client">The newly-accepted client, or <see langword="default"/> if none were pending.</param>
         /// <returns><see langword="true"/> unless a real error occurred (a pending-but-empty check still returns <see langword="true"/>).</returns>
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.AcceptClient"/>
-        public bool TryAcceptClient(out StreamSocket? client) {
+        public bool TryAcceptClient(out StreamSocket client) {
             if (!SDL.AcceptClient(Handle, out NativePtr<Opaque.SdlStreamSocket> clientHandle).LogIfFalse()) {
-                client = null;
+                client = default;
                 return false;
             }
 
-            client = clientHandle.IsNull ? null : new StreamSocket(clientHandle);
+            // An accepted client is the caller's to destroy - NET_DestroyServer does not take it
+            // along - so it is owned and rootless rather than a child of this server.
+            client = new StreamSocket(clientHandle, HandleKind.Owned);
             return true;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Net.DestroyServer"/>
-        protected override void DisposeResource() {
-            SDL.DestroyServer(Handle);
-        }
     }
 }

@@ -9,27 +9,32 @@ namespace CSDL.Net {
     /// An unreliable, unordered packet socket: sends and receives whole packets to/from any
     /// address, with no notion of a persistent connection.
     /// </summary>
-    public sealed class DatagramSocket : NativeHandle<Opaque.SdlDatagramSocket> {
-        static DatagramSocket() {
-            Net.EnsureInitialized();
-        }
-
-        /// <param name="bindAddress">The local address to listen on, or <see langword="null"/> to listen on all available local addresses.</param>
+    public readonly partial struct DatagramSocket {
+        /// <param name="bindAddress">The local address to listen on, or <see langword="default"/> to listen on all available local addresses.</param>
         /// <param name="port">The local port to bind to, or 0 to let the system pick one.</param>
         /// <param name="properties">Properties of the new socket. Defaults to zero.</param>
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.CreateDatagramSocket"/>
-        public DatagramSocket(Address? bindAddress = null, ushort port = 0, PropertiesID properties = default) {
-            Handle = SDL.CreateDatagramSocket(bindAddress?.Handle ?? default, port, properties).ThrowIfInvalid();
+        public DatagramSocket(Address bindAddress = default, ushort port = 0, PropertiesID properties = default)
+            : this(Bind(bindAddress, port, properties), HandleKind.Owned) { }
+
+        private static NativePtr<Opaque.SdlDatagramSocket> Bind(Address bindAddress, ushort port, PropertiesID properties) {
+            Net.EnsureInitialized();
+            return SDL.CreateDatagramSocket(AddressOrZero(bindAddress), port, properties).ThrowIfInvalid();
+        }
+
+        /// <summary>The pointer to hand SDL_net for an optional address argument.</summary>
+        private static NativePtr<Opaque.SdlAddress> AddressOrZero(Address address) {
+            return address.IsDefault ? default : address.Handle;
         }
 
         /// <summary>
-        /// Sends <paramref name="data"/> as a single packet. Pass <see langword="null"/> for
+        /// Sends <paramref name="data"/> as a single packet. Pass <see langword="default"/> for
         /// <paramref name="destination"/> to broadcast (only if this socket allows it).
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.SendDatagram"/>
-        public unsafe bool Send(Address? destination, ushort port, ReadOnlySpan<byte> data) {
+        public unsafe bool Send(Address destination, ushort port, ReadOnlySpan<byte> data) {
             fixed (byte* ptr = data) {
-                return SDL.SendDatagram(Handle, destination?.Handle ?? default, port, (IntPtr)ptr, data.Length).LogIfFalse();
+                return SDL.SendDatagram(Handle, AddressOrZero(destination), port, (IntPtr)ptr, data.Length).LogIfFalse();
             }
         }
 
@@ -56,7 +61,7 @@ namespace CSDL.Net {
             }
 
             Datagram* raw = (Datagram*)dgramPtrValue;
-            Address? sender = raw->Addr == 0 ? null : new Address(SDL.RefAddress(raw->Addr), true);
+            Address sender = raw->Addr == 0 ? default : new Address(SDL.RefAddress(raw->Addr));
             byte[] payload = raw->Buflen > 0
                 ? new ReadOnlySpan<byte>((void*)raw->Buf, raw->Buflen).ToArray()
                 : Array.Empty<byte>();
@@ -71,9 +76,5 @@ namespace CSDL.Net {
             SDL.SimulateDatagramPacketLoss(Handle, percentLoss);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Net.DestroyDatagramSocket"/>
-        protected override void DisposeResource() {
-            SDL.DestroyDatagramSocket(Handle);
-        }
     }
 }
