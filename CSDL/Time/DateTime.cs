@@ -14,7 +14,7 @@ namespace CSDL {
         /// <summary>
         /// Gets the time of Day for this instance.
         /// </summary>
-        public TimeSpan TimeOfDay => new TimeSpan(0, Hour, Minute, Second, Nanosecond / 1_000_000, Nanosecond / 1_000);
+        public TimeSpan TimeOfDay => new TimeSpan(0, Hour, Minute, Second) + TimeSpan.FromTicks(Nanosecond / 100);
 
         public DateTime(int year, int month, int day, int hour = 0, int minute = 0, int second = 0, int nanosecond = 0, int utcOffset = 0) {
             Year = year;
