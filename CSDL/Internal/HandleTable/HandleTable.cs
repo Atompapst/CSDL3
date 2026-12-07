@@ -275,7 +275,21 @@ namespace CSDL {
         ///     longer live; then there is no owner to give.
         /// </returns>
         internal static bool TryFindOwner<T>(NativePtr<T> pointer, out OwnerId owner) where T : unmanaged {
-            owner = default;
+            bool found = TryFind(pointer, out HandleId<T> id);
+            owner = id.AsOwner;
+            return found;
+        }
+
+        /// <summary>
+        ///     The live handle this table holds for <paramref name="pointer" />, without registering
+        ///     anything - for retiring a resource SDL is about to free when only its pointer is at hand.
+        /// </summary>
+        /// <returns>
+        ///     <see langword="false" /> if the pointer is unknown, belongs to another type or is no
+        ///     longer live.
+        /// </returns>
+        internal static bool TryFind<T>(NativePtr<T> pointer, out HandleId<T> id) where T : unmanaged {
+            id = default;
             if (pointer.IsNull) return false;
 
             ushort tag = TypeTag<T>.Value;
@@ -286,7 +300,7 @@ namespace CSDL {
                 ref Slot entry = ref SegmentOf(slot)[slot & SegmentMask];
                 if (entry.TypeTag != tag || !IsOwnerChainAliveLocked(entry.Owner)) return false;
 
-                owner = new OwnerId(Pack(slot, entry.Generation, view: false));
+                id = new HandleId<T>(Pack(slot, entry.Generation, view: false));
                 return true;
             }
         }

@@ -24,8 +24,16 @@ namespace CSDL.Video {
             : this(title, ResolutionHelper.GetResolutionInfo(resolution).Width, ResolutionHelper.GetResolutionInfo(resolution).Height, flags) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreateWindowWithProperties"/>
-        public Window(WindowCreateProperties properties)
-            : this(CreateWithProperties(properties), HandleKind.Owned) { }
+        /// <remarks>
+        ///     A window created with a <see cref="WindowCreateProperties.Parent"/> is a child that SDL
+        ///     destroys together with that parent (SDL_DestroyWindow destroys every child first), so
+        ///     the parent is read back after creation and becomes this window's owner.
+        /// </remarks>
+        public Window(WindowCreateProperties properties) {
+            NativePtr<CSDL.Opaque.SdlWindow> window = CreateWithProperties(properties);
+            HandleTable.TryFindOwner(SDL.GetWindowParent(window), out OwnerId parent);
+            _id = HandleTable.Acquire(window, HandleKind.Owned, parent);
+        }
 
         private static NativePtr<CSDL.Opaque.SdlWindow> CreateWithProperties(WindowCreateProperties properties) {
             EnsureVideo();

@@ -98,9 +98,15 @@ namespace CSDL.Video {
         /// </remarks>
         public bool SetSoftwareTarget(Surface surface) {
             surface.ThrowIfInvalid(nameof(surface));
-            if (!SDL.SetSoftwareRendererSurface(Handle, surface.Handle).LogIfFalse()) return false;
+            NativePtr<CSDL.Opaque.SdlRenderer> renderer = Handle;
+            OwnerId previousWindow = SoftwareWindowOf(renderer, SDL.GetRenderWindow(renderer));
+
+            if (!SDL.SetSoftwareRendererSurface(renderer, surface.Handle).LogIfFalse()) return false;
 
             HandleTable.Reparent(_id, surface.AsOwner, survivesOwner: false);
+
+            // Leaving a window destroys the window surface this renderer drew into.
+            if (!previousWindow.IsNone) HandleTable.InvalidateOwnedBy<SurfaceData>(previousWindow);
             return true;
         }
 
@@ -113,9 +119,19 @@ namespace CSDL.Video {
         /// </remarks>
         public bool SetSoftwareTarget(Window window) {
             window.ThrowIfInvalid(nameof(window));
-            if (!SDL.SetSoftwareRendererWindow(Handle, window.Handle).LogIfFalse()) return false;
+            NativePtr<CSDL.Opaque.SdlRenderer> renderer = Handle;
+            OwnerId previousWindow = SoftwareWindowOf(renderer, SDL.GetRenderWindow(renderer));
+
+            if (!SDL.SetSoftwareRendererWindow(renderer, window.Handle).LogIfFalse()) return false;
 
             HandleTable.Reparent(_id, window.AsOwner, survivesOwner: true);
+
+            // Moving to another window destroys the surface of the one left behind. Staying put is
+            // a no-op in SDL and keeps it.
+            if (!previousWindow.IsNone && previousWindow != window.AsOwner) {
+                HandleTable.InvalidateOwnedBy<SurfaceData>(previousWindow);
+            }
+
             return true;
         }
     }

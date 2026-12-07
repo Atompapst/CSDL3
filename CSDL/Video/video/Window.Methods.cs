@@ -36,8 +36,20 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowParent"/>
+        /// <param name="parent">The new parent, or <see langword="default"/> to make this a toplevel window again.</param>
+        /// <remarks>
+        ///     SDL destroys a child together with its parent, so on success this window moves under
+        ///     <paramref name="parent"/> and goes stale with it - and back to no owner when the parent
+        ///     is cleared.
+        /// </remarks>
         public bool SetWindowParent(Window parent) {
-            return SDL.SetWindowParent(Handle, parent.Handle.Ptr).LogIfFalse();
+            NativePtr<CSDL.Opaque.SdlWindow> parentHandle = parent.IsDefault
+                ? NativePtr<CSDL.Opaque.SdlWindow>.Zero
+                : parent.Handle;
+            if (!SDL.SetWindowParent(Handle, parentHandle.Ptr).LogIfFalse()) return false;
+
+            HandleTable.Reparent(_id, parent.IsDefault ? OwnerId.None : parent.AsOwner);
+            return true;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowSurface"/>
@@ -152,6 +164,31 @@ namespace CSDL.Video {
         /// <summary>Drops the hit-test delegate installed on this window, if there is one.</summary>
         private static void ClearHitTest(nint window) {
             CallbackRegistry.Unregister<HitTest, SDL_HitTestNative>(HitTestId(window));
+        }
+
+        /// <summary>
+        ///     Drops the hit-test delegates of every window SDL is about to destroy along with
+        ///     <paramref name="window"/> - its children and popups, at any depth.
+        /// </summary>
+        /// <remarks>
+        ///     Asks SDL rather than the handle table, so windows CSDL never wrapped are covered too.
+        ///     Must run before <c>SDL_DestroyWindow</c>, while the parent links can still be read.
+        /// </remarks>
+        private static void ClearDescendantHitTests(nint window) {
+            IntPtr list = SDL.GetWindows(out int count);
+            if (list == IntPtr.Zero) return;
+
+            NativePtr<NativePtr<CSDL.Opaque.SdlWindow>> windows = list;
+            for (int i = 0; i < count; i++) {
+                NativePtr<CSDL.Opaque.SdlWindow> candidate = windows[i];
+                for (NativePtr<CSDL.Opaque.SdlWindow> up = SDL.GetWindowParent(candidate); !up.IsNull; up = SDL.GetWindowParent(up)) {
+                    if (up.Ptr != window) continue;
+                    ClearHitTest(candidate.Ptr);
+                    break;
+                }
+            }
+
+            Memory.Free(list);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowShape"/>

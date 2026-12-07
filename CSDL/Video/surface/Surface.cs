@@ -206,6 +206,12 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.GetSurfaceImages"/>
+        /// <remarks>
+        ///     The first entry is this surface. The alternates SDL keeps a reference to, and frees
+        ///     with this surface or in <see cref="RemoveAlternateImages"/>, so one CSDL does not know
+        ///     yet is registered under this surface and goes stale at either point. An alternate you
+        ///     added from a handle of your own stays that handle.
+        /// </remarks>
         public Surface[] GetAlternateImages() {
             IntPtr ptr = SDL.GetSurfaceImages(Handle, out int count);
             if (ptr == IntPtr.Zero) {
@@ -216,15 +222,20 @@ namespace CSDL.Video {
             NativePtr<NativePtr<SurfaceData>> images = ptr;
             Surface[] result = new Surface[count];
             for (int i = 0; i < count; i++) {
-                result[i] = new Surface(images[i]);
+                result[i] = new Surface(images[i], HandleKind.Borrowed, i == 0 ? OwnerId.None : AsOwner);
             }
             Memory.Free(ptr);
             return result;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.RemoveSurfaceAlternateImages"/>
+        /// <remarks>
+        ///     Retires the handles <see cref="GetAlternateImages"/> registered under this surface: SDL
+        ///     drops its references here, which frees every alternate nobody else holds.
+        /// </remarks>
         public void RemoveAlternateImages() {
             SDL.RemoveSurfaceAlternateImages(Handle);
+            HandleTable.InvalidateOwnedBy<SurfaceData>(AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.SurfaceHasColorKey"/>
@@ -242,8 +253,26 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.SetSurfacePalette"/>
+        /// <remarks>
+        ///     SDL releases this surface's reference to the palette it replaces, and frees it if that
+        ///     was the last one (SDL_surface.c SDL_SetSurfacePalette). A handle to such a palette - one
+        ///     from <see cref="CreatePalette"/>, say - goes stale here instead of pointing at freed
+        ///     memory. A palette someone else still holds is left alone.
+        /// </remarks>
         public bool SetPalette(Palette palette) {
-            return SDL.SetSurfacePalette(Handle, CSDL.Video.Palette.HandleOrZero(palette)).LogIfFalse();
+            NativePtr<SurfaceData> surface = Handle;
+            NativePtr<PaletteData> replacement = CSDL.Video.Palette.HandleOrZero(palette);
+
+            NativePtr<PaletteData> previous = SDL.GetSurfacePalette(surface);
+            bool previousDies = !previous.IsNull && previous != replacement && previous.AsRef().Refcount == 1;
+
+            if (!SDL.SetSurfacePalette(surface, replacement).LogIfFalse()) return false;
+
+            if (previousDies && HandleTable.TryFind(previous, out HandleId<PaletteData> stale)) {
+                HandleTable.Invalidate(stale);
+            }
+
+            return true;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.GetSurfacePalette"/>

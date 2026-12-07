@@ -35,6 +35,7 @@ namespace CSDL.Video {
             if (!HandleTable.Release(_id, out NativePtr<CSDL.Opaque.SdlWindow> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
 
+            ClearDescendantHitTests(handle.Ptr);
             ClearHitTest(handle.Ptr);
             SDL.DestroyWindow(handle);
         }
