@@ -5,28 +5,28 @@ using System;
 using CSDL.Extensions;
 namespace CSDL.Video {
 
-    public sealed class CameraDevice : NativeHandle<CSDL.Opaque.SdlCamera> {
-        static CameraDevice() {
+    public readonly partial struct CameraDevice { 
+        private static void EnsureSubsystem() {
             Init.InitSubSystem(InitFlags.Camera);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Camera.OpenCamera"/>
-        public CameraDevice(CameraID id, CameraSpec spec) {
-            Handle = SDL.OpenCamera(id, spec).ThrowIfInvalid();
+        public CameraDevice(CameraID id, CameraSpec spec) : this(Open(id, spec), HandleKind.Owned) { }
+
+        private static NativePtr<CSDL.Opaque.SdlCamera> Open(CameraID id, CameraSpec spec) {
+            EnsureSubsystem();
+            return SDL.OpenCamera(id, spec).ThrowIfInvalid();
         }
 
         /// <summary>
         /// Opens the camera, letting SDL choose its native/default output format.
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Camera.OpenCamera"/>
-        public CameraDevice(CameraID id) {
-            unsafe {
-                Handle = SDL.OpenCameraNullable(id, null).ThrowIfInvalid();
-            }
-        }
+        public CameraDevice(CameraID id) : this(Open(id), HandleKind.Owned) { }
 
-        internal CameraDevice(NativePtr<CSDL.Opaque.SdlCamera> handle) : base(handle, false) {
-            Handle = handle.ThrowIfInvalid();
+        private static unsafe NativePtr<CSDL.Opaque.SdlCamera> Open(CameraID id) {
+            EnsureSubsystem();
+            return SDL.OpenCameraNullable(id, null).ThrowIfInvalid();
         }
         public CameraID Id => GetCameraID();
 
@@ -49,14 +49,14 @@ namespace CSDL.Video {
         /// done with it - never dispose it directly, SDL owns it.
         /// </remarks>
         /// <inheritdoc cref="CSDL.Internal.Docs.Camera.AcquireCameraFrame"/>
-        public Surface? AcquireFrame(out ulong timestampNs) {
-            NativePtr<SurfaceData> ptr = SDL.AcquireCameraFrame(Handle, out timestampNs);
-            return ptr.IsNull ? null : new Surface(ptr, false);
+        /// <returns>The frame, or <see langword="default"/> when none is ready yet.</returns>
+        public Surface AcquireFrame(out ulong timestampNs) {
+            return new Surface(SDL.AcquireCameraFrame(Handle, out timestampNs), HandleKind.Borrowed, AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Camera.ReleaseCameraFrame"/>
         public void ReleaseFrame(Surface surface) {
-            ArgumentNullException.ThrowIfNull(surface);
+            surface.ThrowIfInvalid(nameof(surface));
             SDL.ReleaseCameraFrame(Handle, surface.Handle);
             surface.Invalidate(); // zeroes the handle without freeing it - SDL already reclaimed the frame
         }
@@ -77,9 +77,6 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Camera.CloseCamera"/>
-        protected override void DisposeResource() {
-            SDL.CloseCamera(Handle);
-        }
 
         public override string ToString() {
             return $"CameraDevice(ID: {Id}, Permission: {PermissionState})";

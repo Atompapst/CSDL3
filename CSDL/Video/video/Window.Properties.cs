@@ -4,7 +4,7 @@
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public sealed partial class Window {
+    public readonly partial struct Window {
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowSizeInPixels"/>
         public Point SizeInPixels => GetWindowSizeInPixels();
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowPixelDensity"/>
@@ -229,13 +229,13 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowParent"/>
-        public Window? Parent => GetParent();
+        /// <returns>The window this one was opened against, or <see langword="default"/> for a top-level window.</returns>
+        public Window Parent => GetParent();
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowParent"/>
-        private Window? GetParent() {
+        private Window GetParent() {
             // NULL means "this window has no parent"
-            NativePtr<CSDL.Opaque.SdlWindow> ptr = SDL.GetWindowParent(Handle);
-            return ptr.IsNull ? null : new Window(ptr);
+            return new Window(SDL.GetWindowParent(Handle));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowSizeInPixels"/>

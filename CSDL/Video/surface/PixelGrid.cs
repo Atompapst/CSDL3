@@ -22,10 +22,12 @@ namespace CSDL.Video {
             int height = _surface.Height;
             _pixels = new PixelData[width, height];
             _surface.Lock();
+            // Resolve the handle once for the whole grid: this loop body runs width * height times,
+            // and every `_surface` member access would go through the handle table again.
+            NativePtr<SurfaceData> surface = _surface.Handle;
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
-                    byte r, g, b, a;
-                    ReadSurfacePixel(x, y, out r, out g, out b, out a);
+                    ReadSurfacePixel(surface, x, y, out byte r, out byte g, out byte b, out byte a);
                     _pixels[x, y] = new PixelData(new FPoint(x, y), new Color(r, g, b, a));
                 }
 
@@ -51,11 +53,10 @@ namespace CSDL.Video {
             return _pixels[(int)point.X, (int)point.Y];
         }
 
-        // Use instance method so we can access _canvas and its surface pointer.
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.ReadSurfacePixel"/>
-        private bool ReadSurfacePixel(int x, int y, out byte r, out byte g, out byte b, out byte a) {
+        private static bool ReadSurfacePixel(NativePtr<SurfaceData> surface, int x, int y, out byte r, out byte g, out byte b, out byte a) {
             r = g = b = a = 0;
-            return SDL.ReadSurfacePixel(_surface.Handle, x, y, out r, out g, out b, out a).LogIfFalse();
+            return SDL.ReadSurfacePixel(surface, x, y, out r, out g, out b, out a).LogIfFalse();
         }
 
         private void ValidateCoordinates(FPoint point) {

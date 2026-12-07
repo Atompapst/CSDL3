@@ -3,123 +3,78 @@
 
 using CSDL.Extensions;
 namespace CSDL.Video {
-    public sealed partial class Window {
+    public readonly partial struct Window {
 
         /// <summary>
         /// window usable with OpenGL context.
         /// </summary>
-        public bool OpenGL => _flags.HasFlag(WindowFlags.Opengl);
+        public bool OpenGL => Flags.HasFlag(WindowFlags.Opengl);
 
         /// <summary>
         /// window usable for Vulkan surface
         /// </summary>
-        public bool Vulkan => _flags.HasFlag(WindowFlags.Vulkan);
+        public bool Vulkan => Flags.HasFlag(WindowFlags.Vulkan);
 
         /// <summary>
         /// window usable for Metal view
         /// </summary>
-        public bool Metal => _flags.HasFlag(WindowFlags.Metal);
+        public bool Metal => Flags.HasFlag(WindowFlags.Metal);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowFullscreen"/>
         public bool Fullscreen {
-            get => _flags.HasFlag(WindowFlags.Fullscreen);
-            set {
-                if (SetWindowFullscreen(value)) {
-                    if (value) _flags |= WindowFlags.Fullscreen;
-                    else _flags &= ~WindowFlags.Fullscreen;
-                }
-            }
+            get => Flags.HasFlag(WindowFlags.Fullscreen);
+            set => SetWindowFullscreen(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowAlwaysOnTop"/>
         public bool AlwaysOnTop {
-            get => _flags.HasFlag(WindowFlags.AlwaysOnTop);
-            set {
-                if (SetWindowAlwaysOnTop(value)) {
-                    if (value) _flags |= WindowFlags.AlwaysOnTop;
-                    else _flags &= ~WindowFlags.AlwaysOnTop;
-                }
-            }
+            get => Flags.HasFlag(WindowFlags.AlwaysOnTop);
+            set => SetWindowAlwaysOnTop(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowBordered"/>
         public bool Bordered {
-            get => !_flags.HasFlag(WindowFlags.Borderless);
-            set {
-                if (SetWindowBordered(value)) {
-                    if (value) _flags &= ~WindowFlags.Borderless;
-                    else _flags |= WindowFlags.Borderless;
-                }
-            }
+            get => !Flags.HasFlag(WindowFlags.Borderless);
+            set => SetWindowBordered(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowFocusable"/>
         public bool Focusable {
-            get => !_flags.HasFlag(WindowFlags.NotFocusable);
-            set {
-                if (SetWindowFocusable(value)) {
-                    if (value) _flags &= ~WindowFlags.NotFocusable;
-                    else _flags |= WindowFlags.NotFocusable;
-                }
-            }
+            get => !Flags.HasFlag(WindowFlags.NotFocusable);
+            set => SetWindowFocusable(value);
         }
 
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowResizable"/>
         public bool Resizable {
-            get => _flags.HasFlag(WindowFlags.Resizable);
-            set {
-                if (SetWindowResizable(value)) {
-                    if (value) _flags |= WindowFlags.Resizable;
-                    else _flags &= ~WindowFlags.Resizable;
-                }
-            }
+            get => Flags.HasFlag(WindowFlags.Resizable);
+            set => SetWindowResizable(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowModal"/>
         public bool Modal {
-            get => _flags.HasFlag(WindowFlags.Modal);
-            set {
-                if (SetWindowModal(value)) {
-                    if (value) _flags |= WindowFlags.Modal;
-                    else _flags &= ~WindowFlags.Modal;
-                }
-            }
+            get => Flags.HasFlag(WindowFlags.Modal);
+            set => SetWindowModal(value);
         }
 
         /// <summary>
         /// window is in fill-document mode (Emscripten only), since SDL 3.4.0
         /// </summary>
         public bool FillDocument {
-            get => _flags.HasFlag(WindowFlags.FillDocument);
-            set {
-                if (SetWindowFillDocument(value)) {
-                    if (value) _flags |= WindowFlags.FillDocument;
-                    else _flags &= ~WindowFlags.FillDocument;
-                }
-            }
+            get => Flags.HasFlag(WindowFlags.FillDocument);
+            set => SetWindowFillDocument(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowKeyboardGrab"/>
         public bool KeyboardGrab {
             get => GetWindowKeyboardGrab();
-            set {
-                if (SetWindowKeyboardGrab(value)) {
-                    if (value) _flags |= WindowFlags.KeyboardGrabbed;
-                    else _flags &= ~WindowFlags.KeyboardGrabbed;
-                }
-            }
+            set => SetWindowKeyboardGrab(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowMouseGrab"/>
         public bool MouseGrab {
             get => GetWindowMouseGrab();
-            set {
-                if (SetWindowMouseGrab(value)) {
-                    if (value) _flags |= WindowFlags.MouseGrabbed;
-                    else _flags &= ~WindowFlags.MouseGrabbed;
-                }
-            }
+            set => SetWindowMouseGrab(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowAlwaysOnTop"/>

@@ -44,7 +44,7 @@ namespace CSDL.Video {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Vulkan.Vulkan_CreateSurface"/>
         public static bool CreateSurface(Window window, IntPtr instance, IntPtr allocator, out IntPtr surface) {
-            ArgumentNullException.ThrowIfNull(window);
+            window.ThrowIfInvalid(nameof(window));
             IntPtr result = IntPtr.Zero;
             bool ok;
             unsafe {
