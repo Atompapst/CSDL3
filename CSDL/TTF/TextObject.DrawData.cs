@@ -21,7 +21,7 @@ namespace CSDL.TTF {
         public GLAtlasDrawSequence[] GetGLDrawData() {
             List<GLAtlasDrawSequence> sequences = new List<GLAtlasDrawSequence>();
             NativePtr<GLAtlasDrawSequence> node = SDL.GetGLTextDrawData(ref Ref);
-            while (node.IsNull) {
+            while (!node.IsNull) {
                 ref GLDrawSequenceNode current = ref new NativePtr<GLDrawSequenceNode>(node).AsRef();
                 sequences.Add(current.Sequence);
                 node = current.Next;
