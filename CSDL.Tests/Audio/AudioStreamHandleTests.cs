@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using CSDL;
 using CSDL.Audio;
 using CSDL3.Tests.TestSupport;
 using Assert = Xunit.Assert;

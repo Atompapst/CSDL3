@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
 using CSDL;
 using CSDL.Video;
 using CSDL3.Tests.TestSupport;

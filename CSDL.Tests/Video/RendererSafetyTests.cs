@@ -1,19 +1,20 @@
-// SPDX-FileCopyrightText: 2026 Christof Ignacy
+﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using CSDL.Video;
+using CSDL3.Tests.TestSupport;
 
 namespace CSDL3.Tests.Video {
+    [Collection(SdlCollection.Name)]
     public sealed class RendererSafetyTests {
         [Fact]
         public void RenderGeometry_RejectsVertexCountBeyondArrayLength() {
             Renderer renderer = CreateUninitializedRenderer();
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                renderer.RenderGeometry(null, new Vertex[1], 2));
+                renderer.RenderGeometry(default, new Vertex[1], 2));
         }
 
         [Fact]
@@ -21,7 +22,7 @@ namespace CSDL3.Tests.Video {
             Renderer renderer = CreateUninitializedRenderer();
 
             Assert.Throws<ArgumentException>(() => renderer.RenderGeometryRaw(
-                null,
+                default,
                 new float[2], sizeof(float) * 2,
                 new FColor[1], Unsafe.SizeOf<FColor>(),
                 new float[2], sizeof(float) * 2,
@@ -34,13 +35,13 @@ namespace CSDL3.Tests.Video {
             Renderer renderer = CreateUninitializedRenderer();
 
             Assert.Throws<ArgumentOutOfRangeException>(() => renderer.RenderGeometryRaw(
-                null,
+                default,
                 new float[4], sizeof(float) * 2,
                 new FColor[2], Unsafe.SizeOf<FColor>(),
                 new float[4], sizeof(float) * 2,
                 2,
-                new int[1],
-                2));
+                indices: new int[1],
+                numIndices: 2));
         }
 
         [Fact]

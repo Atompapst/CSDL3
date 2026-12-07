@@ -3,11 +3,10 @@
 
 using CSDL.Input;
 using CSDL3.Tests.TestSupport;
-using Sdl = CSDL;
 
 namespace CSDL3.Tests.Input {
     [Collection(SdlCollection.Name)]
-    public sealed class InputNativeTests {
+    public sealed class InputNativeTests : InputSubsystemScope {
         [Fact]
         public void VirtualGamepad_DerivesControlsFromItsMasksAndReturnsBindings() {
             uint axisMask = 1u << (int)GamepadAxis.Leftx;

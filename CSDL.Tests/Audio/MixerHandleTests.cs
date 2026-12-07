@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
 using System.Runtime.CompilerServices;
 using CSDL.Mixer;
 using Assert = Xunit.Assert;

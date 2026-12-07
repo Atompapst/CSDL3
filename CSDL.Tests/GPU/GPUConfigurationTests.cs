@@ -1,9 +1,11 @@
-// SPDX-FileCopyrightText: 2026 Christof Ignacy
+﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
 using CSDL.GPU;
+using CSDL3.Tests.TestSupport;
 
 namespace CSDL3.Tests.GPU {
+    [Collection(SdlCollection.Name)]
     public class GPUConfigurationTests {
         [Fact]
         public void GPUBooleanConfigurationFieldsAreSettable() {

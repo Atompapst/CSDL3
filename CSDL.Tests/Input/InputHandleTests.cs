@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
 using System.Runtime.CompilerServices;
 using CSDL.Input;
 using CSDL3.Tests.TestSupport;
@@ -20,7 +19,7 @@ namespace CSDL3.Tests.Input {
     ///     harmless - when nothing is plugged in.
     /// </remarks>
     [Collection(SdlCollection.Name)]
-    public sealed class InputHandleTests {
+    public sealed class InputHandleTests : InputSubsystemScope {
         [Fact]
         public void EveryDeviceIsAnEightByteValue() {
             Assert.Equal(sizeof(long), Unsafe.SizeOf<Cursor>());
