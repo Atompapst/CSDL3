@@ -3,25 +3,25 @@
 
 using CSDL.Extensions;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using CSDL.Video;
+
 namespace CSDL.GPU {
     public sealed class GPURenderer : IDisposable {
         private readonly GPUDevice _gpuDevice;
         private readonly bool _ownsDevice;
-        private Window? _window;
+        private Window _window;
         private bool _windowClaimed;
 
         public GPUDevice GpuDevice => _gpuDevice;
-        public Window? Window => _window;
-        public bool HasWindow => _window != null;
+        public Window Window => _window;
+        public bool HasWindow => _window.IsValid;
         public bool IsWindowClaimed => _windowClaimed;
 
-        public GPURenderer(GPUDevice gpuDevice, Window? window = null, bool claimWindow = true) {
-            ArgumentNullException.ThrowIfNull(gpuDevice);
+        public GPURenderer(GPUDevice gpuDevice, Window window = default, bool claimWindow = true) {
+            gpuDevice.ThrowIfInvalid(nameof(gpuDevice));
             _gpuDevice = gpuDevice;
 
-            if (window != null) {
+            if (!window.IsDefault) {
                 _window = window;
                 if (claimWindow) {
                     ClaimWindowInternal(window);
@@ -29,20 +29,20 @@ namespace CSDL.GPU {
             }
         }
 
-        public GPURenderer(GPUShaderFormat shaderFormat, Window? window = null, bool debug = false, string? name = null, bool claimWindow = true)
+        public GPURenderer(GPUShaderFormat shaderFormat, Window window = default, bool debug = false, string? name = null, bool claimWindow = true)
             : this(new GPUDevice(shaderFormat, debug, name), window, claimWindow) {
             _ownsDevice = true;
         }
 
-        public GPURenderer(GPUDeviceProperties properties, Window? window = null, bool claimWindow = true)
+        public GPURenderer(GPUDeviceProperties properties, Window window = default, bool claimWindow = true)
             : this(new GPUDevice(properties), window, claimWindow) {
             _ownsDevice = true;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.ClaimWindowForGPUDevice"/>
         public void ClaimWindow(Window window) {
-            ArgumentNullException.ThrowIfNull(window);
-            if (_windowClaimed && ReferenceEquals(_window, window)) {
+            window.ThrowIfInvalid(nameof(window));
+            if (_windowClaimed && _window == window) {
                 return;
             }
             if (_windowClaimed) {
@@ -55,7 +55,7 @@ namespace CSDL.GPU {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.ReleaseWindowFromGPUDevice"/>
         public void ReleaseWindow() {
-            if (!_windowClaimed || _window == null) return;
+            if (!_windowClaimed || !_window.IsValid) return;
             _gpuDevice.ReleaseWindow(_window);
             _windowClaimed = false;
         }
@@ -138,31 +138,29 @@ namespace CSDL.GPU {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.QueryGPUFence"/>
         public bool QueryFence(GPUFence gpuFence) {
-            ArgumentNullException.ThrowIfNull(gpuFence);
+            gpuFence.ThrowIfInvalid(nameof(gpuFence));
             return SDL.QueryGPUFence(_gpuDevice.Handle, gpuFence.Handle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.MapGPUTransferBuffer"/>
         public IntPtr MapTransferBuffer(GPUTransferBuffer gpuTransferBuffer, bool cycle = false) {
-            ArgumentNullException.ThrowIfNull(gpuTransferBuffer);
+            gpuTransferBuffer.ThrowIfInvalid(nameof(gpuTransferBuffer));
             return gpuTransferBuffer.Map(cycle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.UnmapGPUTransferBuffer"/>
         public void UnmapTransferBuffer(GPUTransferBuffer gpuTransferBuffer) {
-            ArgumentNullException.ThrowIfNull(gpuTransferBuffer);
+            gpuTransferBuffer.ThrowIfInvalid(nameof(gpuTransferBuffer));
             gpuTransferBuffer.Unmap();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.UploadToGPUTexture"/>
         public void UploadToTexture(GPUCopyPass gpuCopyPass, in GPUTextureTransferInfo source, in GPUTextureRegion destination, bool cycle = false) {
-            ArgumentNullException.ThrowIfNull(gpuCopyPass);
             SDL.UploadToGPUTexture(gpuCopyPass.Handle, in source, in destination, cycle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.UploadToGPUBuffer"/>
         public void UploadToBuffer(GPUCopyPass gpuCopyPass, in GPUTransferBufferLocation source, in GPUBufferRegion destination, bool cycle = false) {
-            ArgumentNullException.ThrowIfNull(gpuCopyPass);
             SDL.UploadToGPUBuffer(gpuCopyPass.Handle, in source, in destination, cycle);
         }
 
@@ -181,9 +179,8 @@ namespace CSDL.GPU {
         /// <param name="cycleTransferBuffer">See the <c>cycle</c> parameter of <see cref="CSDL.Internal.Docs.GPU.MapGPUTransferBuffer"/>.</param>
         /// <param name="cycleDestination">See the <c>cycle</c> parameter of <see cref="CSDL.Internal.Docs.GPU.UploadToGPUBuffer"/>.</param>
         public unsafe void UploadToBuffer<T>(GPUCopyPass gpuCopyPass, GPUTransferBuffer gpuTransferBuffer, GPUBuffer destination, ReadOnlySpan<T> data, uint destinationOffset = 0, bool cycleTransferBuffer = false, bool cycleDestination = false) where T : unmanaged {
-            ArgumentNullException.ThrowIfNull(gpuCopyPass);
-            ArgumentNullException.ThrowIfNull(gpuTransferBuffer);
-            ArgumentNullException.ThrowIfNull(destination);
+            gpuTransferBuffer.ThrowIfInvalid(nameof(gpuTransferBuffer));
+            destination.ThrowIfInvalid(nameof(destination));
 
             gpuTransferBuffer.SetData(data, cycle: cycleTransferBuffer);
 
@@ -208,9 +205,8 @@ namespace CSDL.GPU {
         /// <param name="cycleTransferBuffer">See the <c>cycle</c> parameter of <see cref="CSDL.Internal.Docs.GPU.MapGPUTransferBuffer"/>.</param>
         /// <param name="cycleDestination">See the <c>cycle</c> parameter of <see cref="CSDL.Internal.Docs.GPU.UploadToGPUTexture"/>.</param>
         public void UploadToTexture<T>(GPUCopyPass gpuCopyPass, GPUTransferBuffer gpuTransferBuffer, GPUTexture destination, ReadOnlySpan<T> data, uint mipLevel = 0, uint layer = 0, bool cycleTransferBuffer = false, bool cycleDestination = false) where T : unmanaged {
-            ArgumentNullException.ThrowIfNull(gpuCopyPass);
-            ArgumentNullException.ThrowIfNull(gpuTransferBuffer);
-            ArgumentNullException.ThrowIfNull(destination);
+            gpuTransferBuffer.ThrowIfInvalid(nameof(gpuTransferBuffer));
+            destination.ThrowIfInvalid(nameof(destination));
 
             gpuTransferBuffer.SetData(data, cycle: cycleTransferBuffer);
 
@@ -232,19 +228,16 @@ namespace CSDL.GPU {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.CopyGPUTextureToTexture"/>
         public void CopyTextureToTexture(GPUCopyPass gpuCopyPass, in GPUTextureLocation source, in GPUTextureLocation destination, uint width, uint height, uint depth, bool cycle = false) {
-            ArgumentNullException.ThrowIfNull(gpuCopyPass);
             SDL.CopyGPUTextureToTexture(gpuCopyPass.Handle, in source, in destination, width, height, depth, cycle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.CopyGPUBufferToBuffer"/>
         public void CopyBufferToBuffer(GPUCopyPass gpuCopyPass, in GPUBufferLocation source, in GPUBufferLocation destination, uint size, bool cycle = false) {
-            ArgumentNullException.ThrowIfNull(gpuCopyPass);
             SDL.CopyGPUBufferToBuffer(gpuCopyPass.Handle, in source, in destination, size, cycle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.DownloadFromGPUTexture"/>
         public void DownloadFromTexture(GPUCopyPass gpuCopyPass, in GPUTextureRegion source, in GPUTextureTransferInfo destination) {
-            ArgumentNullException.ThrowIfNull(gpuCopyPass);
             SDL.DownloadFromGPUTexture(gpuCopyPass.Handle, in source, in destination);
         }
 
@@ -314,35 +307,39 @@ namespace CSDL.GPU {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.AcquireGPUSwapchainTexture"/>
-        public bool AcquireSwapchainTexture(GPUCommandBuffer gpuCommandBuffer, out GPUTexture? swapchainGpuTexture) {
+        public bool AcquireSwapchainTexture(GPUCommandBuffer gpuCommandBuffer, out GPUTexture swapchainGpuTexture) {
             EnsureCommandBuffer(gpuCommandBuffer);
             gpuCommandBuffer.EnsureOutsidePass();
             EnsureWindow();
             bool res = SDL.AcquireGPUSwapchainTexture(gpuCommandBuffer.Handle, _window.Handle, out NativePtr<Opaque.SdlGPUTexture> texture, out uint width, out uint height).LogIfFalse();
             if (!res || texture.IsNull) {
-                swapchainGpuTexture = null;
+                swapchainGpuTexture = default;
             } else {
-                // isOwned: false -- the swapchain texture is managed internally by SDL_GPU and must never
-                // be released by application code (SDL_ReleaseGPUTexture on it is invalid).
-                swapchainGpuTexture = new GPUTexture(texture, width, height, _gpuDevice, false);
-                gpuCommandBuffer.MarkSwapchainTextureAcquired();
+                // ownsHandle: false -- SDL documents the swapchain texture as "managed by the
+                // implementation and must not be freed by the user". The owner is the command buffer
+                // rather than the device, because SDL submits the texture for presentation together
+                // with it: after that the texture belongs to the compositor, and the owner link is
+                // what turns a use-after-present into an ObjectDisposedException.
+                swapchainGpuTexture = new GPUTexture(gpuCommandBuffer.AsOwner, texture, width, height, ownsHandle: false);
             }
             return res;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.WaitAndAcquireGPUSwapchainTexture"/>
-        public bool WaitAndAcquireSwapchainTexture(GPUCommandBuffer gpuCommandBuffer, out GPUTexture? swapchainGpuTexture) {
+        public bool WaitAndAcquireSwapchainTexture(GPUCommandBuffer gpuCommandBuffer, out GPUTexture swapchainGpuTexture) {
             EnsureCommandBuffer(gpuCommandBuffer);
             gpuCommandBuffer.EnsureOutsidePass();
             EnsureWindow();
             bool res = SDL.WaitAndAcquireGPUSwapchainTexture(gpuCommandBuffer.Handle, _window.Handle, out NativePtr<Opaque.SdlGPUTexture> texture, out uint width, out uint height).LogIfFalse();
             if (!res || texture.IsNull) {
-                swapchainGpuTexture = null;
+                swapchainGpuTexture = default;
             } else {
-                // isOwned: false -- the swapchain texture is managed internally by SDL_GPU and must never
-                // be released by application code (SDL_ReleaseGPUTexture on it is invalid).
-                swapchainGpuTexture = new GPUTexture(texture, width, height, _gpuDevice, false);
-                gpuCommandBuffer.MarkSwapchainTextureAcquired();
+                // ownsHandle: false -- SDL documents the swapchain texture as "managed by the
+                // implementation and must not be freed by the user". The owner is the command buffer
+                // rather than the device, because SDL submits the texture for presentation together
+                // with it: after that the texture belongs to the compositor, and the owner link is
+                // what turns a use-after-present into an ObjectDisposedException.
+                swapchainGpuTexture = new GPUTexture(gpuCommandBuffer.AsOwner, texture, width, height, ownsHandle: false);
             }
             return res;
         }
@@ -364,16 +361,15 @@ namespace CSDL.GPU {
             _windowClaimed = true;
         }
 
-        [MemberNotNull(nameof(_window))]
         private void EnsureWindow() {
-            if (_window == null) {
+            if (!_window.IsValid) {
                 throw new InvalidOperationException("GpuRenderer requires a Window for swapchain operations.");
             }
         }
 
         private void EnsureCommandBuffer(GPUCommandBuffer gpuCommandBuffer) {
-            ArgumentNullException.ThrowIfNull(gpuCommandBuffer);
-            if (!ReferenceEquals(gpuCommandBuffer.Device, _gpuDevice)) {
+            gpuCommandBuffer.ThrowIfInvalid(nameof(gpuCommandBuffer));
+            if (gpuCommandBuffer.Device != _gpuDevice) {
                 throw new ArgumentException("The command buffer was acquired from a different GPU device.", nameof(gpuCommandBuffer));
             }
         }

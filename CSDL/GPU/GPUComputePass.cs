@@ -4,37 +4,31 @@
 using CSDL.Extensions;
 using System;
 namespace CSDL.GPU {
-    public class GPUComputePass : NativeHandle<Opaque.SdlGPUComputePass>, IGPUPass {
-        private GPUCommandBuffer? _commandBuffer;
-
+    public readonly ref partial struct GPUComputePass {
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BeginGPUComputePass"/>
-        public GPUComputePass(GPUCommandBuffer gpuCommandBuffer, GPUStorageTextureReadWriteBinding[]? storageTextureBindings = null, GPUStorageBufferReadWriteBinding[]? storageBufferBindings = null) {
-            ArgumentNullException.ThrowIfNull(gpuCommandBuffer);
+        public GPUComputePass(GPUCommandBuffer gpuCommandBuffer, GPUStorageTextureReadWriteBinding[]? storageTextureBindings = null, GPUStorageBufferReadWriteBinding[]? storageBufferBindings = null)
+            : this(gpuCommandBuffer, Begin(gpuCommandBuffer, storageTextureBindings, storageBufferBindings)) { }
+
+        private static NativePtr<Opaque.SdlGPUComputePass> Begin(GPUCommandBuffer gpuCommandBuffer, GPUStorageTextureReadWriteBinding[]? storageTextureBindings, GPUStorageBufferReadWriteBinding[]? storageBufferBindings) {
+            gpuCommandBuffer.ThrowIfInvalid(nameof(gpuCommandBuffer));
+            gpuCommandBuffer.EnsureNoActivePass();
             storageTextureBindings ??= Array.Empty<GPUStorageTextureReadWriteBinding>();
             storageBufferBindings ??= Array.Empty<GPUStorageBufferReadWriteBinding>();
-            _commandBuffer = gpuCommandBuffer;
-            gpuCommandBuffer.BeginPass(this);
 
-            try {
-                unsafe {
-                    fixed (GPUStorageTextureReadWriteBinding* ptr = storageTextureBindings) {
-                        fixed (GPUStorageBufferReadWriteBinding* ptr2 = storageBufferBindings) {
-                            Handle = SDL.BeginGPUComputePass(gpuCommandBuffer.Handle,
-                                ptr, (uint)storageTextureBindings.Length,
-                                ptr2, (uint)storageBufferBindings.Length).ThrowIfInvalid();
-                        }
+            unsafe {
+                fixed (GPUStorageTextureReadWriteBinding* ptr = storageTextureBindings) {
+                    fixed (GPUStorageBufferReadWriteBinding* ptr2 = storageBufferBindings) {
+                        return SDL.BeginGPUComputePass(gpuCommandBuffer.Handle,
+                            ptr, (uint)storageTextureBindings.Length,
+                            ptr2, (uint)storageBufferBindings.Length).ThrowIfInvalid();
                     }
                 }
-            } catch {
-                _commandBuffer = null;
-                gpuCommandBuffer.EndPass(this);
-                throw;
             }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BindGPUComputePipeline"/>
         public void BindComputePipeline(GPUComputePipeline pipeline) {
-            ArgumentNullException.ThrowIfNull(pipeline);
+            pipeline.ThrowIfInvalid(nameof(pipeline));
             SDL.BindGPUComputePipeline(Handle, pipeline.Handle);
         }
 
@@ -66,8 +60,9 @@ namespace CSDL.GPU {
         public void BindComputeStorageTextures(uint firstSlot, GPUTexture[] textures) {
             if (textures == null || textures.Length == 0) return;
             unsafe {
+                NativePtr<Opaque.SdlGPUComputePass> pass = Handle;
                 textures.WithPointers((ptr, count) => {
-                    SDL.BindGPUComputeStorageTextures(Handle, firstSlot, ptr, count);
+                    SDL.BindGPUComputeStorageTextures(pass, firstSlot, ptr, count);
                 });
             }
         }
@@ -77,8 +72,9 @@ namespace CSDL.GPU {
             if (buffers == null || buffers.Length == 0) return;
 
             unsafe {
+                NativePtr<Opaque.SdlGPUComputePass> pass = Handle;
                 buffers.WithPointers((ptr, count) => {
-                    SDL.BindGPUComputeStorageBuffers(Handle, firstSlot, ptr, count);
+                    SDL.BindGPUComputeStorageBuffers(pass, firstSlot, ptr, count);
                 });
             }
         }
@@ -90,30 +86,9 @@ namespace CSDL.GPU {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.DispatchGPUComputeIndirect"/>
         public void DispatchIndirect(GPUBuffer gpuBuffer, uint offset) {
-            ArgumentNullException.ThrowIfNull(gpuBuffer);
+            gpuBuffer.ThrowIfInvalid(nameof(gpuBuffer));
             SDL.DispatchGPUComputeIndirect(Handle, gpuBuffer.Handle, offset);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.GPU.EndGPUComputePass"/>
-        protected override void DisposeResource() {
-            EndPass();
-        }
-
-        void IGPUPass.EndFromCommandBuffer() {
-            EndPass();
-            Invalidate();
-        }
-
-        void IGPUPass.InvalidateFromCommandBuffer() {
-            _commandBuffer = null;
-            Invalidate();
-        }
-
-        private void EndPass() {
-            SDL.EndGPUComputePass(Handle);
-            GPUCommandBuffer? commandBuffer = _commandBuffer;
-            _commandBuffer = null;
-            commandBuffer?.EndPass(this);
-        }
     }
 }
