@@ -105,9 +105,7 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.WarpMouseInWindow"/>
         public static void WarpInWindow(Window window, float x, float y) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             SDL.WarpMouseInWindow(window.Handle, x, y);
         }
@@ -127,7 +125,7 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.GetWindowRelativeMouseMode"/>
         public static bool GetWindowRelativeMode(Window window) {
-            ArgumentNullException.ThrowIfNull(window);
+            window.ThrowIfInvalid(nameof(window));
             return SDL.GetWindowRelativeMouseMode(window.Handle);
         }
 
@@ -142,13 +140,15 @@ namespace CSDL.Input {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.SetCursor"/>
-        public static bool SetCursor(Cursor? cursor) {
-            return SDL.SetCursor(cursor?.Handle ?? NativePtr<Opaque.SdlCursor>.Zero).LogIfFalse();
+        /// <param name="cursor">the cursor to show, or <see langword="default"/> to redraw the current one.</param>
+        public static bool SetCursor(Cursor cursor) {
+            NativePtr<Opaque.SdlCursor> handle = cursor.IsDefault ? NativePtr<Opaque.SdlCursor>.Zero : cursor.Handle;
+            return SDL.SetCursor(handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.SetWindowRelativeMouseMode"/>
         public static bool SetWindowRelativeMode(Window window, bool enabled) {
-            ArgumentNullException.ThrowIfNull(window);
+            window.ThrowIfInvalid(nameof(window));
             return SDL.SetWindowRelativeMouseMode(window.Handle, enabled).LogIfFalse();
         }
 

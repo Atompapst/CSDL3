@@ -7,18 +7,18 @@ using CSDL.Video;
 
 namespace CSDL.Input {
     /// <summary>A native cursor owned by the caller.</summary>
-    public sealed class Cursor : NativeHandle<Opaque.SdlCursor> {
-        static Cursor() {
+    public readonly partial struct Cursor {
+        private static void EnsureSubsystem() {
             Init.InitSubSystem(InitFlags.Video);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.CreateSystemCursor"/>
-        public Cursor(SystemCursor cursor) {
-            Handle = SDL.CreateSystemCursor(cursor).ThrowIfInvalid();
-        }
+        public Cursor(SystemCursor cursor) : this(CreateSystem(cursor), HandleKind.Owned) { }
 
-        internal Cursor(NativePtr<Opaque.SdlCursor> handle, bool ownsHandle)
-            : base(handle, ownsHandle) { }
+        private static NativePtr<Opaque.SdlCursor> CreateSystem(SystemCursor cursor) {
+            EnsureSubsystem();
+            return SDL.CreateSystemCursor(cursor).ThrowIfInvalid();
+        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.CreateCursor"/>
         /// <remarks>
@@ -26,6 +26,7 @@ namespace CSDL.Input {
         /// must hold <c>(w + 7) / 8 * h</c> bytes.
         /// </remarks>
         public static Cursor FromBitmap(ReadOnlySpan<byte> data, ReadOnlySpan<byte> mask, int w, int h, int hotX, int hotY) {
+            EnsureSubsystem();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(w);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(h);
 
@@ -45,7 +46,8 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.CreateColorCursor"/>
         public static Cursor FromSurface(Surface surface, int hotX, int hotY) {
-            ArgumentNullException.ThrowIfNull(surface);
+            EnsureSubsystem();
+            surface.ThrowIfInvalid(nameof(surface));
             return new Cursor(SDL.CreateColorCursor(surface.Handle, hotX, hotY).ThrowIfInvalid(), true);
         }
 
@@ -61,7 +63,7 @@ namespace CSDL.Input {
             CursorFrameInfo[] infos = new CursorFrameInfo[frames.Length];
             for (int i = 0; i < frames.Length; i++) {
                 Surface surface = frames[i].Surface;
-                ArgumentNullException.ThrowIfNull(surface, nameof(frames));
+                surface.ThrowIfInvalid(nameof(frames));
                 infos[i].Surface = surface.NativePointer;
                 infos[i].Duration = frames[i].DurationMs;
             }
@@ -71,6 +73,7 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.CreateAnimatedCursor"/>
         public static Cursor FromAnimation(Span<CursorFrameInfo> frames, int hotX, int hotY) {
+            EnsureSubsystem();
             if (frames.IsEmpty) {
                 throw new ArgumentException("An animated cursor needs at least one frame.", nameof(frames));
             }
@@ -81,24 +84,22 @@ namespace CSDL.Input {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.GetCursor"/>
-        public static Cursor? Current {
+        /// <returns>SDL's current cursor as a borrowed view, or <see langword="default"/> if there is none.</returns>
+        public static Cursor Current {
             get {
-                NativePtr<Opaque.SdlCursor> cursor = SDL.GetCursor();
-                return cursor.IsNull ? null : new Cursor(cursor, false);
+                EnsureSubsystem();
+                return new Cursor(SDL.GetCursor(), HandleKind.Borrowed);
             }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.GetDefaultCursor"/>
-        public static Cursor? Default {
+        /// <returns>SDL's default cursor as a borrowed view, or <see langword="default"/> if there is none.</returns>
+        public static Cursor Default {
             get {
-                NativePtr<Opaque.SdlCursor> cursor = SDL.GetDefaultCursor();
-                return cursor.IsNull ? null : new Cursor(cursor, false);
+                EnsureSubsystem();
+                return new Cursor(SDL.GetDefaultCursor(), HandleKind.Borrowed);
             }
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Mouse.DestroyCursor"/>
-        protected override void DisposeResource() {
-            SDL.DestroyCursor(Handle);
-        }
     }
 }

@@ -158,9 +158,7 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.ScreenKeyboardShown"/>
         public static bool IsScreenKeyboardShown(Window window) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             try {
                 return SDL.ScreenKeyboardShown(window.Handle);
@@ -171,54 +169,42 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.StartTextInput"/>
         public static bool StartTextInput(Window window) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             return SDL.StartTextInput(window.Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.StartTextInputWithProperties"/>
         public static bool StartTextInput(Window window, uint properties) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             return SDL.StartTextInputWithProperties(window.Handle, properties).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.TextInputActive"/>
         public static bool TextInputActive(Window window) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             return SDL.TextInputActive(window.Handle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.StopTextInput"/>
         public static bool StopTextInput(Window window) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             return SDL.StopTextInput(window.Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.ClearComposition"/>
         public static bool ClearComposition(Window window) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             return SDL.ClearComposition(window.Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.SetTextInputArea"/>
         public static bool SetTextInputArea(Window window, Rect rect, int cursor) {
-            if (window == null) {
-                throw new ArgumentNullException(nameof(window));
-            }
+            window.ThrowIfInvalid(nameof(window));
 
             return SDL.SetTextInputArea(window.Handle, rect, cursor).LogIfFalse();
         }

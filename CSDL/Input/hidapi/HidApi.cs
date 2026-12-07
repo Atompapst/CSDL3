@@ -54,7 +54,7 @@ namespace CSDL.Input {
         public static HidDevice Open(ushort vendorID, ushort productID, string? serialNumber = null) {
             IntPtr serialNumberPtr = serialNumber is null ? IntPtr.Zero : AllocateWideString(serialNumber);
             try {
-                return new HidDevice(SDL.hid_open(vendorID, productID, new NativePtr<byte>(serialNumberPtr)).ThrowIfInvalid());
+                return new HidDevice(SDL.hid_open(vendorID, productID, new NativePtr<byte>(serialNumberPtr)).ThrowIfInvalid(), ownsHandle: true);
             }
             finally {
                 if (serialNumberPtr != IntPtr.Zero) {
@@ -66,7 +66,7 @@ namespace CSDL.Input {
         /// <inheritdoc cref="CSDL.Internal.Docs.Hidapi.hid_open_path"/>
         public static HidDevice OpenPath(string path) {
             ArgumentException.ThrowIfNullOrEmpty(path);
-            return new HidDevice(SDL.hid_open_path(path).ThrowIfInvalid());
+            return new HidDevice(SDL.hid_open_path(path).ThrowIfInvalid(), ownsHandle: true);
         }
 
         private static IntPtr AllocateWideString(string value) {

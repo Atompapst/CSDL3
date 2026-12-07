@@ -6,26 +6,27 @@ using CSDL.Extensions;
 
 namespace CSDL.Input {
     /// <summary>An opened SDL haptic device.</summary>
-    public sealed class HapticDevice : NativeHandle<Opaque.SdlHaptic> {
-        static HapticDevice() {
+    public readonly partial struct HapticDevice {
+        private static void EnsureSubsystem() {
             Init.InitSubSystem(InitFlags.Haptic);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.OpenHaptic"/>
-        public HapticDevice(HapticID id) {
-            Handle = SDL.OpenHaptic(id).ThrowIfInvalid();
-        }
+        public HapticDevice(HapticID id) : this(Open(id), HandleKind.Owned) { }
 
-        internal HapticDevice(NativePtr<Opaque.SdlHaptic> handle, bool ownsHandle = true) : base(handle, ownsHandle) { }
+        private static NativePtr<Opaque.SdlHaptic> Open(HapticID id) {
+            EnsureSubsystem();
+            return SDL.OpenHaptic(id).ThrowIfInvalid();
+        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.GetHapticFromID"/>
         /// <remarks>
         /// The device is still owned by whoever opened it, so disposing the returned wrapper does
         /// not close it.
         /// </remarks>
-        public static HapticDevice? FromID(HapticID instanceID) {
-            NativePtr<Opaque.SdlHaptic> haptic = SDL.GetHapticFromID(instanceID);
-            return haptic.IsNull ? null : new HapticDevice(haptic, false);
+        public static HapticDevice FromID(HapticID instanceID) {
+            EnsureSubsystem();
+            return new HapticDevice(SDL.GetHapticFromID(instanceID), HandleKind.Borrowed);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.GetHapticID"/>
@@ -132,9 +133,5 @@ namespace CSDL.Input {
             return SDL.SetHapticGain(Handle, value).LogIfFalse();
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.CloseHaptic"/>
-        protected override void DisposeResource() {
-            SDL.CloseHaptic(Handle);
-        }
     }
 }

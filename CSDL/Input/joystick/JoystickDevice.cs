@@ -4,8 +4,8 @@
 using System;
 using CSDL.Extensions;
 namespace CSDL.Input {
-    public sealed class JoystickDevice : NativeHandle<Opaque.SdlJoystick> {
-        static JoystickDevice() {
+    public readonly partial struct JoystickDevice { 
+        private static void EnsureSubsystem() {
             Init.InitSubSystem(InitFlags.Joystick);
         }
 
@@ -67,13 +67,11 @@ namespace CSDL.Input {
         public int NumButtons => GetNumButtons();
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Joystick.OpenJoystick"/>
-        public JoystickDevice(uint id) {
-            Handle = SDL.OpenJoystick(id).ThrowIfInvalid();
-        }
+        public JoystickDevice(uint id) : this(Open(id), HandleKind.Owned) { }
 
-        internal JoystickDevice(NativePtr<Opaque.SdlJoystick> handle, bool ownsHandle = false)
-            : base(handle, ownsHandle) {
-            handle.ThrowIfInvalid();
+        private static NativePtr<Opaque.SdlJoystick> Open(uint id) {
+            EnsureSubsystem();
+            return SDL.OpenJoystick(id).ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Joystick.GetJoystickFromID"/>
@@ -81,9 +79,9 @@ namespace CSDL.Input {
         /// The joystick is still owned by whoever opened it, so disposing the returned wrapper does
         /// not close it.
         /// </remarks>
-        public static JoystickDevice? FromID(JoystickID instanceID) {
-            NativePtr<Opaque.SdlJoystick> joystick = SDL.GetJoystickFromID(instanceID);
-            return joystick.IsNull ? null : new JoystickDevice(joystick, false);
+        public static JoystickDevice FromID(JoystickID instanceID) {
+            EnsureSubsystem();
+            return new JoystickDevice(SDL.GetJoystickFromID(instanceID), HandleKind.Borrowed);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Joystick.GetJoystickFromPlayerIndex"/>
@@ -91,9 +89,9 @@ namespace CSDL.Input {
         /// The joystick is still owned by whoever opened it, so disposing the returned wrapper does
         /// not close it.
         /// </remarks>
-        public static JoystickDevice? FromPlayerIndex(int playerIndex) {
-            NativePtr<Opaque.SdlJoystick> joystick = SDL.GetJoystickFromPlayerIndex(playerIndex);
-            return joystick.IsNull ? null : new JoystickDevice(joystick, false);
+        public static JoystickDevice FromPlayerIndex(int playerIndex) {
+            EnsureSubsystem();
+            return new JoystickDevice(SDL.GetJoystickFromPlayerIndex(playerIndex), HandleKind.Borrowed);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Joystick.GetJoystickAxis"/>
@@ -309,10 +307,6 @@ namespace CSDL.Input {
             return SDL.GetNumJoystickButtons(Handle);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Joystick.CloseJoystick"/>
-        protected override void DisposeResource() {
-            SDL.CloseJoystick(Handle);
-        }
 
         public override string ToString() {
             return $"{Name} (ID: {Id}, Type: {Type}, Player: {PlayerIndex})";
