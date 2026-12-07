@@ -75,6 +75,20 @@ namespace CSDL.Video {
         public Texture(Renderer renderer, TextureCreateProperties properties)
             : this(SDL.CreateTextureWithProperties(renderer.Handle, properties.Handle).ThrowIfInvalid(), HandleKind.Owned, renderer.AsOwner) { }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.LoadTexture"/>
+        public static Texture Load(Renderer renderer, string file) {
+            Error.ThrowIfNullOrWhiteSpace(file, nameof(file), nameof(SDL.LoadTexture));
+            return new Texture(SDL.LoadTexture(renderer.Handle, file).ThrowIfInvalid(), HandleKind.Owned, renderer.AsOwner);
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.LoadTexture_IO"/>
+        public static Texture Load(Renderer renderer, CSDL.File.IOStream source, bool closeAfter = false) {
+            NativePtr<TextureData> result = SDL.LoadTexture_IO(renderer.Handle, source.Handle, closeAfter);
+            // SDL closes the stream even when loading fails.
+            if (closeAfter) source.Invalidate();
+            return new Texture(result.ThrowIfInvalid(nameof(SDL.LoadTexture_IO)), HandleKind.Owned, renderer.AsOwner);
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetTextureSize"/>
         private FPoint GetSize() {
             SDL.GetTextureSize(Handle, out float w, out float h).LogIfFalse();

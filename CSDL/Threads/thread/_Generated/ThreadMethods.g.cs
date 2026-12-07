@@ -30,6 +30,9 @@ namespace CSDL.Threads {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetCurrentThreadID"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CSDL.Threads.ThreadID GetCurrentThreadID();
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetCurrentThreadName"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<byte> GetCurrentThreadName();
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetThreadID"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CSDL.Threads.ThreadID GetThreadID(NativePtr<CSDL.Opaque.SdlThread> thread);
 

@@ -110,6 +110,10 @@ namespace CSDL.Video {
         /// </summary>
         FillDocument = 0x0000000000200000,
         /// <summary>
+        /// <para>window is transparent to mouse input, since SDL 3.6.0</para>
+        /// </summary>
+        MousePassthrough = 0x0000000000400000,
+        /// <summary>
         /// <para>window usable for Vulkan surface</para>
         /// </summary>
         Vulkan = 0x0000000010000000,

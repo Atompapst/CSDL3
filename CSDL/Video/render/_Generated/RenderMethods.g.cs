@@ -78,6 +78,9 @@ namespace CSDL.Video {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderClipRect"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool GetRenderClipRect(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out CSDL.Video.Rect rect);
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderClipRectFloat"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool GetRenderClipRectFloat(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out CSDL.Video.FRect rect);
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderColorScale"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool GetRenderColorScale(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out float scale);
 
@@ -104,6 +107,9 @@ namespace CSDL.Video {
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRendererProperties"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CSDL.PropertiesID GetRendererProperties(NativePtr<CSDL.Opaque.SdlRenderer> renderer);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderHDRHeadroom"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool GetRenderHDRHeadroom(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out float headroom);
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderLogicalPresentation"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool GetRenderLogicalPresentation(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out int w, out int h, out CSDL.Video.RendererLogicalPresentation mode);
@@ -134,6 +140,9 @@ namespace CSDL.Video {
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderViewport"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool GetRenderViewport(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out CSDL.Video.Rect rect);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderViewportFloat"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool GetRenderViewportFloat(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out CSDL.Video.FRect rect);
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetRenderVSync"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool GetRenderVSync(NativePtr<CSDL.Opaque.SdlRenderer> renderer, out int vsync);
@@ -167,6 +176,15 @@ namespace CSDL.Video {
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_GetTextureSize"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool GetTextureSize(NativePtr<CSDL.Video.TextureData> texture, out float w, out float h);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_LoadTexture"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<CSDL.Video.TextureData> LoadTexture(NativePtr<CSDL.Opaque.SdlRenderer> renderer, [MarshalAs(UnmanagedType.LPUTF8Str)] string? file);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_LoadTexture"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<CSDL.Video.TextureData> LoadTexture(NativePtr<CSDL.Opaque.SdlRenderer> renderer, NativePtr<byte> file);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_LoadTexture_IO"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<CSDL.Video.TextureData> LoadTexture_IO(NativePtr<CSDL.Opaque.SdlRenderer> renderer, NativePtr<CSDL.Opaque.SdlIOStream> src, CBool closeio);
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_LockTexture"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool LockTexture(NativePtr<CSDL.Video.TextureData> texture, in CSDL.Video.Rect rect, out IntPtr pixels, out int pitch);
@@ -327,6 +345,12 @@ namespace CSDL.Video {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderClipRect"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static unsafe partial CBool SetRenderClipRectNullable(NativePtr<CSDL.Opaque.SdlRenderer> renderer, CSDL.Video.Rect* rect);
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderClipRectFloat"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool SetRenderClipRectFloat(NativePtr<CSDL.Opaque.SdlRenderer> renderer, in CSDL.Video.FRect rect);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderClipRectFloat"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static unsafe partial CBool SetRenderClipRectFloatNullable(NativePtr<CSDL.Opaque.SdlRenderer> renderer, CSDL.Video.FRect* rect);
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderColorScale"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetRenderColorScale(NativePtr<CSDL.Opaque.SdlRenderer> renderer, float scale);
 
@@ -339,8 +363,14 @@ namespace CSDL.Video {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderDrawColorFloat"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetRenderDrawColorFloat(NativePtr<CSDL.Opaque.SdlRenderer> renderer, float r, float g, float b, float a);
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderHDRHeadroom"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool SetRenderHDRHeadroom(NativePtr<CSDL.Opaque.SdlRenderer> renderer, float headroom);
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderLogicalPresentation"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetRenderLogicalPresentation(NativePtr<CSDL.Opaque.SdlRenderer> renderer, int w, int h, CSDL.Video.RendererLogicalPresentation mode);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderLogicalPresentationRect"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool SetRenderLogicalPresentationRect(NativePtr<CSDL.Opaque.SdlRenderer> renderer, NativePtr<CSDL.Video.FRect> rect);
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderScale"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetRenderScale(NativePtr<CSDL.Opaque.SdlRenderer> renderer, float scaleX, float scaleY);
@@ -357,8 +387,20 @@ namespace CSDL.Video {
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderViewport"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static unsafe partial CBool SetRenderViewportNullable(NativePtr<CSDL.Opaque.SdlRenderer> renderer, CSDL.Video.Rect* rect);
 
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderViewportFloat"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool SetRenderViewportFloat(NativePtr<CSDL.Opaque.SdlRenderer> renderer, in CSDL.Video.FRect rect);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderViewportFloat"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static unsafe partial CBool SetRenderViewportFloatNullable(NativePtr<CSDL.Opaque.SdlRenderer> renderer, CSDL.Video.FRect* rect);
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetRenderVSync"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetRenderVSync(NativePtr<CSDL.Opaque.SdlRenderer> renderer, int vsync);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetSoftwareRendererSurface"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool SetSoftwareRendererSurface(NativePtr<CSDL.Opaque.SdlRenderer> renderer, NativePtr<CSDL.Video.SurfaceData> surface);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetSoftwareRendererWindow"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial CBool SetSoftwareRendererWindow(NativePtr<CSDL.Opaque.SdlRenderer> renderer, NativePtr<CSDL.Opaque.SdlWindow> window);
 
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_SetTextureAlphaMod"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool SetTextureAlphaMod(NativePtr<CSDL.Video.TextureData> texture, byte alpha);

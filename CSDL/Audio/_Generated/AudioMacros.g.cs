@@ -103,6 +103,7 @@ namespace CSDL.Audio {
         /// </summary>
         /// <remarks>
         /// <para>This reports on the size of an audio sample frame: stereo <c>Sint16</c> data (2 channels of 2 bytes each) would be 4 bytes per frame, for example.</para>
+        /// <para>This casts the value to unsigned int to avoid implicit sign conversion.</para>
         /// </remarks>
         /// <returns>
         /// <para>Returns the number of bytes used per sample frame.</para>

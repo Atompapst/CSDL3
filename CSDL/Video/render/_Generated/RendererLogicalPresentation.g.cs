@@ -32,5 +32,9 @@ namespace CSDL.Video {
         /// <para>The rendered content is scaled up by integer multiples to fit the output resolution</para>
         /// </summary>
         IntegerScale,
+        /// <summary>
+        /// <para>The rendered content is stretched to a rectangle set with SDL_SetRenderLogicalPresentationRect()</para>
+        /// </summary>
+        Custom,
     }
 }

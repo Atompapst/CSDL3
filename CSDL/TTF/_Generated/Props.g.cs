@@ -13,12 +13,6 @@ namespace CSDL.TTF {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.TTF.Font(FontCreateProperties)">Font(FontCreateProperties)</see> for details.</para>
         /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_FONT_CREATE_EXISTING_FONT">TTF_PROP_FONT_CREATE_EXISTING_FONT</seealso></SDLWiki>
-        public const string FontCreateExistingFont = "TTF_PROP_FONT_CREATE_EXISTING_FONT";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.TTF.Font(FontCreateProperties)">Font(FontCreateProperties)</see> for details.</para>
-        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_FONT_CREATE_EXISTING_FONT_POINTER">TTF_PROP_FONT_CREATE_EXISTING_FONT_POINTER</seealso></SDLWiki>
         public const string FontCreateExistingFontPointer = "SDL_ttf.font.create.existing_font";
 
@@ -97,20 +91,8 @@ namespace CSDL.TTF {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.TTF.GPUTextEngine(GPUTextEngineCreateProperties)">GPUTextEngine(GPUTextEngineCreateProperties)</see> for details.</para>
         /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_GPU_TEXT_ENGINE_ATLAS_TEXTURE_SIZE">TTF_PROP_GPU_TEXT_ENGINE_ATLAS_TEXTURE_SIZE</seealso></SDLWiki>
-        public const string GPUTextEngineAtlasTextureSize = "TTF_PROP_GPU_TEXT_ENGINE_ATLAS_TEXTURE_SIZE";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.TTF.GPUTextEngine(GPUTextEngineCreateProperties)">GPUTextEngine(GPUTextEngineCreateProperties)</see> for details.</para>
-        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_GPU_TEXT_ENGINE_ATLAS_TEXTURE_SIZE_NUMBER">TTF_PROP_GPU_TEXT_ENGINE_ATLAS_TEXTURE_SIZE_NUMBER</seealso></SDLWiki>
         public const string GPUTextEngineAtlasTextureSizeNumber = "SDL_ttf.gpu_text_engine.create.atlas_texture_size";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.TTF.GPUTextEngine(GPUTextEngineCreateProperties)">GPUTextEngine(GPUTextEngineCreateProperties)</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_GPU_TEXT_ENGINE_DEVICE">TTF_PROP_GPU_TEXT_ENGINE_DEVICE</seealso></SDLWiki>
-        public const string GPUTextEngineDevice = "TTF_PROP_GPU_TEXT_ENGINE_DEVICE";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.TTF.GPUTextEngine(GPUTextEngineCreateProperties)">GPUTextEngine(GPUTextEngineCreateProperties)</see> for details.</para>
@@ -121,20 +103,8 @@ namespace CSDL.TTF {
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.TTF.RendererTextEngine(RendererTextEngineCreateProperties)">RendererTextEngine(RendererTextEngineCreateProperties)</see> for details.</para>
         /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_RENDERER_TEXT_ENGINE_ATLAS_TEXTURE_SIZE">TTF_PROP_RENDERER_TEXT_ENGINE_ATLAS_TEXTURE_SIZE</seealso></SDLWiki>
-        public const string RendererTextEngineAtlasTextureSize = "TTF_PROP_RENDERER_TEXT_ENGINE_ATLAS_TEXTURE_SIZE";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.TTF.RendererTextEngine(RendererTextEngineCreateProperties)">RendererTextEngine(RendererTextEngineCreateProperties)</see> for details.</para>
-        /// </summary>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_RENDERER_TEXT_ENGINE_ATLAS_TEXTURE_SIZE_NUMBER">TTF_PROP_RENDERER_TEXT_ENGINE_ATLAS_TEXTURE_SIZE_NUMBER</seealso></SDLWiki>
         public const string RendererTextEngineAtlasTextureSizeNumber = "SDL_ttf.renderer_text_engine.create.atlas_texture_size";
-
-        /// <summary>
-        /// <para>Please refer to <see cref="CSDL.TTF.RendererTextEngine(RendererTextEngineCreateProperties)">RendererTextEngine(RendererTextEngineCreateProperties)</see> for details.</para>
-        /// </summary>
-        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_RENDERER_TEXT_ENGINE_RENDERER">TTF_PROP_RENDERER_TEXT_ENGINE_RENDERER</seealso></SDLWiki>
-        public const string RendererTextEngineRenderer = "TTF_PROP_RENDERER_TEXT_ENGINE_RENDERER";
 
         /// <summary>
         /// <para>Please refer to <see cref="CSDL.TTF.RendererTextEngine(RendererTextEngineCreateProperties)">RendererTextEngine(RendererTextEngineCreateProperties)</see> for details.</para>
@@ -142,5 +112,12 @@ namespace CSDL.TTF {
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3_ttf/TTF_PROP_RENDERER_TEXT_ENGINE_RENDERER_POINTER">TTF_PROP_RENDERER_TEXT_ENGINE_RENDERER_POINTER</seealso></SDLWiki>
         public const string RendererTextEngineRendererPointer = "SDL_ttf.renderer_text_engine.create.renderer";
 
+        // TODO: Missing in C headers (5) - listed on the SDL wiki,
+        //       but no #define found in the vendored headers, so no constant is generated:
+        //   - TTF_PROP_FONT_CREATE_EXISTING_FONT
+        //   - TTF_PROP_GPU_TEXT_ENGINE_ATLAS_TEXTURE_SIZE
+        //   - TTF_PROP_GPU_TEXT_ENGINE_DEVICE
+        //   - TTF_PROP_RENDERER_TEXT_ENGINE_ATLAS_TEXTURE_SIZE
+        //   - TTF_PROP_RENDERER_TEXT_ENGINE_RENDERER
     }
 }

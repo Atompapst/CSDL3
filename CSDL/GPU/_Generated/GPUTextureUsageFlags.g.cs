@@ -15,6 +15,7 @@ namespace CSDL.GPU {
     /// <remarks>
     /// <para>A texture must have at least one usage flag. Note that combining SAMPLER with STORAGE_READ flags is invalid.</para>
     /// <para>With regards to compute storage usage, READ | WRITE means that you can have shader A that only writes into the texture and shader B that only reads from the texture and bind the same texture to either shader respectively. SIMULTANEOUS means that you can do reads and writes within the same shader or compute pass. It also implies that atomic ops can be used, since those are read-modify-write operations. If you use SIMULTANEOUS, you are responsible for avoiding data races, as there is no data synchronization within a compute pass. Note that SIMULTANEOUS usage is only supported by a limited number of texture formats.</para>
+    /// <para>Note that WebGPU does not distinguish between READ | WRITE and SIMULTANEOUS read-write.</para>
     /// </remarks>
     /// <since>This datatype is available since SDL 3.2.0</since>
     /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GPUTextureUsageFlags">SDL_GPUTextureUsageFlags</seealso></SDLWiki>

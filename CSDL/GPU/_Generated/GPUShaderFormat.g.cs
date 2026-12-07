@@ -45,5 +45,9 @@ namespace CSDL.GPU {
         /// <para>Precompiled metallib shaders for Metal.</para>
         /// </summary>
         Metallib = (1 << 5),
+        /// <summary>
+        /// <para>WGSL shaders for WebGPU.</para>
+        /// </summary>
+        Wgsl = (1 << 6),
     }
 }

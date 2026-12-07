@@ -13,7 +13,7 @@ namespace CSDL.GPU {
     /// <para>A structure specifying the parameters of an indexed indirect draw command.</para>
     /// </summary>
     /// <remarks>
-    /// <para>Note that the <c>first_vertex</c> and <see cref="FirstInstance"/> parameters are NOT compatible with built-in vertex/instance ID variables in shaders (for example, SV_VertexID); GPU APIs and shader languages do not define these built-in variables consistently, so if your shader depends on them, the only way to keep behavior consistent and portable is to always pass 0 for the correlating parameter in the draw calls.</para>
+    /// <para>Note that the <c>first_offset</c> and <see cref="FirstInstance"/> parameters are NOT compatible with built-in vertex/instance ID variables in shaders (for example, SV_VertexID); GPU APIs and shader languages do not define these built-in variables consistently, so if your shader depends on them, the only way to keep behavior consistent and portable is to always pass 0 for the correlating parameter in the draw calls.</para>
     /// </remarks>
     /// <since>This struct is available since SDL 3.2.0</since>
     /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GPUIndexedIndirectDrawCommand">SDL_GPUIndexedIndirectDrawCommand</seealso></SDLWiki>

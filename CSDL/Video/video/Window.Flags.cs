@@ -71,6 +71,12 @@ namespace CSDL.Video {
             set => SetWindowKeyboardGrab(value);
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowMousePassthrough"/>
+        public bool MousePassthrough {
+            get => Flags.HasFlag(WindowFlags.MousePassthrough);
+            set => SDL.SetWindowMousePassthrough(Handle, value).LogIfFalse();
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowMouseGrab"/>
         public bool MouseGrab {
             get => GetWindowMouseGrab();

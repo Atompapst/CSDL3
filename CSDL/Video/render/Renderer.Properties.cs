@@ -50,6 +50,12 @@ namespace CSDL.Video {
             set => SetViewport(value);
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderViewportFloat"/>
+        public FRect ViewportFloat {
+            get => GetViewportFloat();
+            set => SetViewportFloat(value);
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderVSync"/>
         public int Vsync {
             get => GetVsync();
@@ -60,6 +66,12 @@ namespace CSDL.Video {
         public Rect ClipRect {
             get => GetClipRect();
             set => SetClipRect(value);
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderClipRectFloat"/>
+        public FRect ClipRectFloat {
+            get => GetClipRectFloat();
+            set => SetClipRectFloat(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderColorScale"/>
@@ -90,6 +102,13 @@ namespace CSDL.Video {
         public FPoint Scale {
             get => GetScale();
             set => SetScale(value);
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderHDRHeadroom"/>
+        /// <remarks>Set to <c>0</c> to fall back to the headroom of the window associated with the renderer.</remarks>
+        public float HDRHeadroom {
+            get => GetHDRHeadroom();
+            set => SetHDRHeadroom(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderClipEnabled"/>
@@ -153,6 +172,23 @@ namespace CSDL.Video {
             return SDL.SetRenderViewport(Handle, in rectRef).LogIfFalse();
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderViewportFloat"/>
+        private FRect GetViewportFloat() {
+            SDL.GetRenderViewportFloat(Handle, out FRect rect).LogIfFalse();
+            return rect;
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderViewportFloat"/>
+        private bool SetViewportFloat(FRect rect) {
+            return SDL.SetRenderViewportFloat(Handle, rect).LogIfFalse();
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderViewportFloat"/>
+        public bool SetViewportFloat(FRect? rect) {
+            ref readonly FRect rectRef = ref rect.AsRef(out FRect value);
+            return SDL.SetRenderViewportFloat(Handle, in rectRef).LogIfFalse();
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderVSync"/>
         private int GetVsync() {
             SDL.GetRenderVSync(Handle, out int vsync).LogIfFalse();
@@ -182,6 +218,26 @@ namespace CSDL.Video {
         public bool SetClipRect(Rect? rect) {
             ref readonly Rect rectRef = ref rect.AsRef(out Rect value);
             return SDL.SetRenderClipRect(Handle, in rectRef).LogIfFalse();
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderClipRectFloat"/>
+        private FRect GetClipRectFloat() {
+            SDL.GetRenderClipRectFloat(Handle, out FRect rect).LogIfFalse();
+            return rect;
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderClipRectFloat"/>
+        private bool SetClipRectFloat(FRect rect) {
+            return SDL.SetRenderClipRectFloat(Handle, rect).LogIfFalse();
+        }
+
+        /// <summary>
+        /// Sets the float clip rectangle, or disables clipping if <paramref name="rect"/> is <see langword="null"/>.
+        /// </summary>
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderClipRectFloat"/>
+        public bool SetClipRectFloat(FRect? rect) {
+            ref readonly FRect rectRef = ref rect.AsRef(out FRect value);
+            return SDL.SetRenderClipRectFloat(Handle, in rectRef).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderColorScale"/>
@@ -239,6 +295,17 @@ namespace CSDL.Video {
             return SDL.SetRenderLogicalPresentation(Handle, width, height, presentation).LogIfFalse();
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderHDRHeadroom"/>
+        private float GetHDRHeadroom() {
+            SDL.GetRenderHDRHeadroom(Handle, out float headroom).LogIfFalse();
+            return headroom;
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderHDRHeadroom"/>
+        private bool SetHDRHeadroom(float headroom) {
+            return SDL.SetRenderHDRHeadroom(Handle, headroom).LogIfFalse();
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderScale"/>
         private FPoint GetScale() {
             SDL.GetRenderScale(Handle, out float x, out float y).LogIfFalse();
@@ -254,6 +321,18 @@ namespace CSDL.Video {
         public FRect GetLogicalPresentationRect() {
             SDL.GetRenderLogicalPresentationRect(Handle, out FRect rect).LogIfFalse();
             return rect;
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetRenderLogicalPresentationRect"/>
+        /// <remarks>
+        ///     Only has an effect while the logical presentation mode is
+        ///     <see cref="RendererLogicalPresentation.Custom"/>. Pass <see langword="null"/> to stretch to the
+        ///     full output size.
+        /// </remarks>
+        public bool SetLogicalPresentationRect(FRect? rect) {
+            FRect rectVal = rect.GetValueOrDefault();
+            NativePtr<FRect> rectPtr = rect.HasValue ? NativePtr<FRect>.FromRef(ref rectVal) : NativePtr<FRect>.Zero;
+            return SDL.SetRenderLogicalPresentationRect(Handle, rectPtr).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRenderOutputSize"/>

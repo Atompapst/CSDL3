@@ -57,5 +57,19 @@ namespace CSDL.Video {
         public static Renderer GetRenderer(Texture texture) {
             return new Renderer(SDL.GetRendererFromTexture(texture.Handle).LogIfInvalid(), HandleKind.Borrowed);
         }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetSoftwareRendererSurface"/>
+        /// <remarks>Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>).</remarks>
+        public bool SetSoftwareTarget(Surface surface) {
+            surface.ThrowIfInvalid(nameof(surface));
+            return SDL.SetSoftwareRendererSurface(Handle, surface.Handle).LogIfFalse();
+        }
+
+        /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetSoftwareRendererWindow"/>
+        /// <remarks>Only valid for a software renderer (see <see cref="IsSoftwareRenderer"/>).</remarks>
+        public bool SetSoftwareTarget(Window window) {
+            window.ThrowIfInvalid(nameof(window));
+            return SDL.SetSoftwareRendererWindow(Handle, window.Handle).LogIfFalse();
+        }
     }
 }

@@ -45,6 +45,9 @@ namespace CSDL.Threads {
         /// <inheritdoc cref="CSDL.Internal.Docs.Thread.GetThreadName"/>
         public string Name => SDL.GetThreadName(Handle).ToUtf8String() ?? string.Empty;
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Thread.GetCurrentThreadName"/>
+        public static string? CurrentThreadName => SDL.GetCurrentThreadName().ToUtf8String();
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Thread.SetCurrentThreadPriority"/>
         public static bool SetCurrentThreadPriority(ThreadPriority priority) {
             return SDL.SetCurrentThreadPriority(priority).LogIfFalse();

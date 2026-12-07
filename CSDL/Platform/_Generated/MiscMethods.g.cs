@@ -12,6 +12,12 @@ using System.Runtime.CompilerServices;
 
 namespace CSDL {
     internal static partial class SDL {
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_EncodeURL"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<byte> EncodeURL([MarshalAs(UnmanagedType.LPUTF8Str)] string? str, [MarshalAs(UnmanagedType.LPUTF8Str)] string? noEncodeChars);
+
+        [LibraryImport(SDLLibrary, EntryPoint = "SDL_EncodeURL"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial NativePtr<byte> EncodeURL(NativePtr<byte> str, NativePtr<byte> noEncodeChars);
+
         [LibraryImport(SDLLibrary, EntryPoint = "SDL_OpenURL"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         internal static partial CBool OpenURL([MarshalAs(UnmanagedType.LPUTF8Str)] string? url);
 

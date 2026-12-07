@@ -86,11 +86,12 @@ namespace CSDL.Internal.Docs {
         /// <remarks>
         /// <para>Apps implement this function when using <see cref="CSDL.Macros.MainUseCallbacks">MainUseCallbacks</see>. If using a standard "main" function, you should not supply this.</para>
         /// <para>This function is called once by SDL before terminating the program.</para>
-        /// <para>This function will be called in all cases, even if <c>SDL_AppInit</c> requests termination at startup.</para>
+        /// <para>This function will be called in all normal cases, even if <c>SDL_AppInit</c> requests termination at startup. This function will not be called for abnormal process termination, such as a segfault or other crash.</para>
         /// <para>This function should not go into an infinite mainloop; it should deinitialize any resources necessary, perform whatever shutdown activities, and return.</para>
         /// <para>You do not need to call <see cref="CSDL.Init.Quit">Quit</see> in this function, as SDL will call it after this function returns and before the process terminates, but it is safe to do so.</para>
         /// <para>The <c>appstate</c> parameter is an optional pointer provided by the app during <c>SDL_AppInit</c>. If the app never provided a pointer, this will be NULL. This function call is the last time this pointer will be provided, so any resources to it should be cleaned up here.</para>
         /// <para>This function is called by SDL on the main thread.</para>
+        /// <para>Note that as of SDL 3.6.0, on mobile platforms, this function will be called if the system is terminating the app mid-run. In this case, <c>result</c> will be set to <see cref="CSDL.App.Continue">Continue</see> to signify that this was not the app requesting termination due to either a successful or failed run. This operates as an alternative to registering an event watcher to monitor for <see cref="CSDL.EventType.Terminating">Terminating</see>, if the app is using the main callbacks anyway.</para>
         /// </remarks>
         /// <param name="appstate">an optional pointer, provided by the app in <c>SDL_AppInit</c>.</param>
         /// <param name="result">the result code that terminated the app (success or failure).</param>

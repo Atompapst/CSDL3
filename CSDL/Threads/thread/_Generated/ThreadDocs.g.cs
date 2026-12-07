@@ -111,6 +111,23 @@ namespace CSDL.Internal.Docs {
         public static extern void GetCurrentThreadID();
 
         /// <summary>
+        /// <para>Get the thread name for the current thread.</para>
+        /// </summary>
+        /// <remarks>
+        /// <para>Thread names are always available for threads started through <see cref="CSDL.Threads.Thread(ThreadFunction,string,object?)">Thread(ThreadFunction,string,object?)</see> or <see cref="CSDL.Threads.Thread(ThreadProperties)">Thread(ThreadProperties)</see>. For other threads, SDL will query the OS if possible. This is not possible on every platform, and will return NULL in these cases.</para>
+        /// <para>On supported platforms, and for SDL-created threads, this might still return NULL if there was an error, or the system is out of memory, etc.</para>
+        /// <para>The returned string is owned by SDL and guaranteed to live until the calling thread terminates. If it needs to be passed to another thread that might outlive the caller's thread, you should make a copy of the string.</para>
+        /// </remarks>
+        /// <returns>
+        /// <para>(const char *) Returns the name of the current thread, or NULL if not available.</para>
+        /// </returns>
+        /// <threadsafety>It is safe to call this function from any thread.</threadsafety>
+        /// <since>This function is available since SDL 3.6.0</since>
+        /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_GetCurrentThreadName">SDL_GetCurrentThreadName</seealso></SDLWiki>
+        /// <seealso><see cref="CSDL.Threads.Thread.Name">Name</see></seealso>
+        public static extern void GetCurrentThreadName();
+
+        /// <summary>
         /// <para>Get the thread identifier for the specified thread.</para>
         /// </summary>
         /// <remarks>

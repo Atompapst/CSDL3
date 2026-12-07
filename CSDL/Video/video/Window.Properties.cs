@@ -152,8 +152,9 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowIcon"/>
-        public bool SetIcon(Surface icon) {
-            return SDL.SetWindowIcon(Handle, icon.Handle).LogIfFalse();
+        public bool SetIcon(Surface? icon) {
+            NativePtr<SurfaceData> iconPtr = icon?.Handle ?? NativePtr<SurfaceData>.Zero;
+            return SDL.SetWindowIcon(Handle, iconPtr).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowPosition"/>

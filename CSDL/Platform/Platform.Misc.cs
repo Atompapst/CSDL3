@@ -18,6 +18,19 @@ namespace CSDL {
             return SDL.OpenURL(url).LogIfFalse(nameof(SDL.OpenURL));
         }
 
+        /// <inheritdoc cref="CSDL.Internal.Docs.Misc.EncodeURL"/>
+        /// <param name="str">the string to percent-encode.</param>
+        /// <param name="noEncodeChars">extra characters to leave unencoded (e.g. <c>"/\\"</c> for file paths), or <see langword="null"/>.</param>
+        public static string? EncodeUrl(string str, string? noEncodeChars = null) {
+            ArgumentNullException.ThrowIfNull(str);
+            NativePtr<byte> result = SDL.EncodeURL(str, noEncodeChars);
+            if (result.IsNull) {
+                Error.LogError(nameof(SDL.EncodeURL));
+                return null;
+            }
+            return result.ToUtf8StringAndFree();
+        }
+
         /// <summary>
         ///     This machine's byte order, as one of SDL's <c>SDL_LIL_ENDIAN</c> / <c>SDL_BIG_ENDIAN</c>
         ///     values - handy when talking to SDL's own endian helpers or a file format that stores
