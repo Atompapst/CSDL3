@@ -3,12 +3,16 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using CSDL.Extensions;
 using CSDL.Video;
 
 namespace CSDL.Input {
     public static class Keyboards {
         private static readonly Dictionary<uint, KeyboardItem> _keyboards = new Dictionary<uint, KeyboardItem>();
+
+        // Native copies of names handed to SDL_SetScancodeName, which stores the pointer itself.
+        private static readonly Dictionary<Scancode, nint> CustomScancodeNames = new Dictionary<Scancode, nint>();
 
         static Keyboards() {
             Init.InitSubSystem(InitFlags.Video);
@@ -123,8 +127,29 @@ namespace CSDL.Input {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.SetScancodeName"/>
+        /// <remarks>
+        /// SDL does not copy <paramref name="name"/>, it keeps the pointer for as long as SDL is in
+        /// use. CSDL therefore holds its own native copy, which is only freed once SDL has been
+        /// handed a replacement for the same scancode.
+        /// </remarks>
         public static bool SetScancodeName(Scancode scancode, string name) {
-            return SDL.SetScancodeName(scancode, name).LogIfFalse();
+            ArgumentNullException.ThrowIfNull(name);
+
+            lock (CustomScancodeNames) {
+                nint copy = Marshal.StringToCoTaskMemUTF8(name);
+                if (!SDL.SetScancodeName(scancode, new NativePtr<byte>(copy)).LogIfFalse()) {
+                    Marshal.FreeCoTaskMem(copy);
+                    return false;
+                }
+
+                // SDL now points at the new copy, so the previous one is unreferenced.
+                if (CustomScancodeNames.Remove(scancode, out nint previous)) {
+                    Marshal.FreeCoTaskMem(previous);
+                }
+
+                CustomScancodeNames[scancode] = copy;
+                return true;
+            }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Keyboard.GetScancodeFromName"/>
