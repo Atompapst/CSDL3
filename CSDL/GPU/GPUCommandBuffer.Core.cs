@@ -50,6 +50,11 @@ namespace CSDL.GPU {
             // While the buffer is still live - its children stop resolving the moment its slot goes.
             Recording open = Inspect();
 
+            // A pass is a child of this buffer, so it can only be released - and ended - while this
+            // slot is still live. SDL refuses (or, without debug checks, corrupts) a submit or cancel
+            // with a pass still open.
+            EndOpenPass(open);
+
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlGPUCommandBuffer> handle, out _)) return;
 
             CloseRecording(open);
@@ -134,7 +139,13 @@ namespace CSDL.GPU {
             if (open.HasSwapchainTexture) {
                 HandleTable.Invalidate(new HandleId<Opaque.SdlGPUTexture>(open.SwapchainTextureId));
             }
+        }
 
+        /// <summary>
+        ///     Ends the pass <paramref name="open" /> found. Must run before this buffer's own slot is
+        ///     released: the pass is owned by it and stops being releasable the moment it goes.
+        /// </summary>
+        private static void EndOpenPass(Recording open) {
             if (!open.HasPass) return;
 
             if (open.PassTag == RenderPassTag) {
