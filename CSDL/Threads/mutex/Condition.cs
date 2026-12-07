@@ -6,11 +6,9 @@ using CSDL.Extensions;
 
 namespace CSDL.Threads {
     /// <inheritdoc cref="CSDL.Internal.Docs.Mutex"/>
-    public sealed class Condition : NativeHandle<Opaque.SdlCondition> {
+    public readonly partial struct Condition {
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.CreateCondition"/>
-        public Condition() {
-            Handle = SDL.CreateCondition().ThrowIfInvalid();
-        }
+        public Condition() : this(SDL.CreateCondition().ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.SignalCondition"/>
         public void Signal() {
@@ -24,19 +22,15 @@ namespace CSDL.Threads {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.WaitCondition"/>
         public void Wait(Mutex mutex) {
-            if (mutex == null) throw new ArgumentNullException(nameof(mutex));
+            mutex.ThrowIfInvalid(nameof(mutex));
             SDL.WaitCondition(Handle, mutex.Handle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.WaitConditionTimeout"/>
         public bool WaitTimeout(Mutex mutex, int timeoutMS) {
-            if (mutex == null) throw new ArgumentNullException(nameof(mutex));
+            mutex.ThrowIfInvalid(nameof(mutex));
             return SDL.WaitConditionTimeout(Handle, mutex.Handle, timeoutMS);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.DestroyCondition"/>
-        protected override void DisposeResource() {
-            SDL.DestroyCondition(Handle);
-        }
     }
 }
