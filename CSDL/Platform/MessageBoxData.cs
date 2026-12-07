@@ -38,8 +38,8 @@ namespace CSDL {
     ///     <see cref="MessageBoxColorType"/> lists them.
     /// </summary>
     /// <remarks>
-    ///     This mirrors <c>SDL_MessageBoxColorScheme</c>. The generated <see cref="MessageBoxColorScheme"/>
-    ///     lost the array in translation (it carries a single color), so this is what
+    ///     This mirrors <c>SDL_MessageBoxColorScheme</c> with a name per color. The generated
+    ///     <see cref="MessageBoxColorScheme"/> has the same layout as an inline array; this is what
     ///     <see cref="MessageBox.Show"/> hands to SDL.
     /// </remarks>
     [StructLayout(LayoutKind.Sequential)]
