@@ -54,9 +54,22 @@ namespace CSDL.TTF {
         public Font(FontCreateProperties properties)
             : this(OpenWithProperties(properties), HandleKind.Owned) { }
 
+        /// <remarks>
+        ///     With <see cref="FontCreateProperties.IOStreamAutoClose"/> set, TTF_OpenFontWithProperties
+        ///     takes a given stream over on every path: the font closes it, or SDL_ttf does right away
+        ///     if opening fails. Its <see cref="File.IOStream"/> handle is retired accordingly.
+        /// </remarks>
         private static NativePtr<Opaque.SdlFont> OpenWithProperties(FontCreateProperties properties) {
+            System.ArgumentNullException.ThrowIfNull(properties);
             EnsureInitialized();
-            return SDL.OpenFontWithProperties(properties.Handle).ThrowIfInvalid();
+            nint stream = properties.IOStream.Get();
+            bool takenOver = stream != 0 && properties.IOStreamAutoClose.Get();
+
+            NativePtr<Opaque.SdlFont> font = SDL.OpenFontWithProperties(properties.Handle);
+            if (takenOver) {
+                File.IOStream.InvalidateTakenOver(stream);
+            }
+            return font.ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.GetFontProperties"/>

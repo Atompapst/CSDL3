@@ -157,7 +157,7 @@ namespace CSDL.Image {
         /// <param name="hotX">the x position of the cursor hot spot, shared by all frames.</param>
         /// <param name="hotY">the y position of the cursor hot spot, shared by all frames.</param>
         public static Input.Cursor CreateAnimatedCursor(Animation animation, int hotX, int hotY) {
-            ArgumentNullException.ThrowIfNull(animation);
+            animation.ThrowIfInvalid(nameof(animation));
             return new Input.Cursor(SDL.CreateAnimatedCursor(animation.Handle, hotX, hotY).ThrowIfInvalid(), true);
         }
 

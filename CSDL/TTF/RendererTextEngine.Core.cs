@@ -33,6 +33,7 @@ namespace CSDL.TTF {
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.DestroyRendererTextEngine" />
         /// <remarks>Every <see cref="TextObject" /> using this engine becomes invalid.</remarks>
         public void Dispose() {
+            TextEngine.DestroyTextsOf(_id);
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlTextEngine> handle, out bool ownsHandle)) return;
             if (ownsHandle && !handle.IsNull) {
                 SDL.DestroyRendererTextEngine(handle);

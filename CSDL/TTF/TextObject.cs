@@ -171,7 +171,22 @@ namespace CSDL.TTF {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.DrawRendererText"/>
         public bool DrawViaRenderer(float x, float y) {
+            if (!HasEngine(nameof(SDL.DrawRendererText))) return false;
             return SDL.DrawRendererText(ref Ref, x, y).LogIfFalse();
+        }
+
+        /// <summary>
+        ///     TTF_DrawRendererText, TTF_GetGLTextDrawData and TTF_GetGPUTextDrawData dereference the
+        ///     text's engine without checking it for NULL, so a text without one is turned away here.
+        /// </summary>
+        internal bool HasEngine(string operation) {
+            if (!SDL.GetTextEngine(ref Ref).IsNull) {
+                return true;
+            }
+
+            Error.SetError("Text has no text engine");
+            Error.LogError(operation);
+            return false;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.DrawSurfaceText"/>

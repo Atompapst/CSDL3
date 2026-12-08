@@ -51,10 +51,11 @@ namespace CSDL.Net {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.CompareAddresses"/>
-        /// <remarks>The zero handle sorts before every real address, the way <c>null</c> used to.</remarks>
+        /// <remarks>The zero handle sorts after every real address, as SDL_net sorts <c>NULL</c>.</remarks>
         public int CompareTo(Address other) {
-            if (other.IsDefault) return IsDefault ? 0 : 1;
-            if (IsDefault) return -1;
+            // NET_CompareAddresses orders a missing address after every real one.
+            if (other.IsDefault) return IsDefault ? 0 : -1;
+            if (IsDefault) return 1;
             return SDL.CompareAddresses(Handle, other.Handle);
         }
 

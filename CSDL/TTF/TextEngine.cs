@@ -55,6 +55,43 @@ namespace CSDL.TTF {
         /// <inheritdoc cref="HandleId{T}.IsDefault"/>
         public bool IsDefault => _id.IsDefault;
 
+        /// <summary>
+        ///     Destroys every <see cref="TextObject"/> the engine behind <paramref name="engine"/>
+        ///     owns. Call while the engine is still alive, right before destroying it.
+        /// </summary>
+        /// <remarks>
+        ///     SDL_ttf does not free texts with their engine, and TTF_DestroyText calls back into the
+        ///     engine, so afterwards the texts could neither be freed nor be left alone: their handles
+        ///     would only go stale while the memory leaked. Destroying them first keeps the documented
+        ///     outcome (every text of the engine becomes invalid) without the leak.
+        /// </remarks>
+        internal static void DestroyTextsOf(HandleId<Opaque.SdlTextEngine> engine) {
+            if (engine.IsDefault || engine.IsView || !HandleTable.IsLive(engine)) {
+                return;
+            }
+
+            ushort textTag = HandleTable.TagOf<Text>();
+            Span<HandleTable.OwnedEntry> batch = stackalloc HandleTable.OwnedEntry[32];
+            while (true) {
+                int found = HandleTable.FindOwned(engine.AsOwner, batch);
+                int destroyed = 0;
+                for (int i = 0; i < found; i++) {
+                    if (batch[i].Tag != textTag) continue;
+                    if (HandleTable.Release(new HandleId<Text>(batch[i].Id), out NativePtr<Text> text, out bool owned)) {
+                        destroyed++;
+                        if (owned && !text.IsNull) {
+                            SDL.DestroyText(ref text.AsRef());
+                        }
+                    }
+                }
+
+                // A batch with nothing left to release means every remaining entry is something else.
+                if (found < batch.Length || destroyed == 0) {
+                    return;
+                }
+            }
+        }
+
         /// <summary>The pointer to hand to SDL for an optional engine argument.</summary>
         internal static NativePtr<Opaque.SdlTextEngine> HandleOrZero(TextEngine engine) {
             return engine.IsDefault ? NativePtr<Opaque.SdlTextEngine>.Zero : engine.Handle;

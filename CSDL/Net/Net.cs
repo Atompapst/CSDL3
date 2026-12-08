@@ -77,14 +77,25 @@ namespace CSDL.Net {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.WaitUntilInputAvailable"/>
         public static int WaitUntilInputAvailable(INativeHandle[] sockets, int timeoutMs = -1) {
-            EnsureInitialized();
             ArgumentNullException.ThrowIfNull(sockets);
-            if (sockets.Length == 0) return 0;
 
+            // SDL_net reads every pointer as a NET_GenericSocket and switches on its socket type, so
+            // anything other than its own three socket kinds would be read as garbage.
             nint[] pointers = new nint[sockets.Length];
             for (int i = 0; i < sockets.Length; i++) {
-                pointers[i] = sockets[i].NativePointer;
+                pointers[i] = sockets[i] switch {
+                    StreamSocket socket => socket.NativePointer,
+                    DatagramSocket socket => socket.NativePointer,
+                    Server server => server.NativePointer,
+                    null => throw new ArgumentNullException($"{nameof(sockets)}[{i}]"),
+                    _ => throw new ArgumentException(
+                        $"Element {i} is a {sockets[i].GetType().Name}; only {nameof(StreamSocket)}, {nameof(DatagramSocket)} and {nameof(Server)} can be waited on.",
+                        nameof(sockets)),
+                };
             }
+
+            EnsureInitialized();
+            if (sockets.Length == 0) return 0;
 
             unsafe {
                 fixed (nint* ptr = pointers) {

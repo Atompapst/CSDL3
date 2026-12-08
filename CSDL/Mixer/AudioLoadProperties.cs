@@ -7,8 +7,6 @@ using CSDL.Extensions;
 
 namespace CSDL.Mixer {
     public class AudioLoadProperties : PropertyGroup {
-        private File.IOStream? _source;
-        private bool _closeAfter;
         public AudioLoadProperties() { }
 
         /// <inheritdoc cref="Props.AudioLoadIostreamPointer"/>
@@ -40,16 +38,21 @@ namespace CSDL.Mixer {
             source.ThrowIfInvalid(nameof(source));
             IOStream.Set(source.NativePointer);
             CloseIO.Set(closeAfter);
-            _source = source;
-            _closeAfter = closeAfter;
             return this;
         }
 
+        /// <summary>
+        ///     Retires the handle of a stream SDL_mixer closed. MIX_LoadAudioWithProperties closes it
+        ///     on every path once the library is initialized, success or failure.
+        /// </summary>
+        /// <remarks>
+        ///     Read from the properties rather than remembered by <see cref="Source"/>, so a stream
+        ///     set through <see cref="IOStream"/> directly is covered too.
+        /// </remarks>
         internal void CompleteLoad() {
-            if (_closeAfter) {
-                _source?.Invalidate();
+            if (CloseIO.Get()) {
+                File.IOStream.InvalidateTakenOver(IOStream.Get());
             }
-            _source = null;
         }
     }
 }

@@ -48,6 +48,16 @@ namespace CSDL.File {
         /// <inheritdoc cref="HandleId{T}.IsDefault"/>
         public bool IsDefault => _id.IsDefault;
 
+        /// <summary>
+        ///     Retires the handle to the stream at <paramref name="stream"/>, if this process holds
+        ///     one, after SDL took the stream over through a property group's autoclose flag.
+        /// </summary>
+        internal static void InvalidateTakenOver(nint stream) {
+            if (stream != 0 && HandleTable.TryFind(new NativePtr<Opaque.SdlIOStream>(stream), out HandleId<Opaque.SdlIOStream> id)) {
+                HandleTable.Invalidate(id);
+            }
+        }
+
         /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.CloseIO" />
         /// <remarks>A mixer track that still reads from this stream keeps it open until the track lets go of it.</remarks>
         public void Dispose() {

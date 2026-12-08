@@ -20,6 +20,7 @@ namespace CSDL.TTF {
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.GetGLTextDrawData"/>
         public GLAtlasDrawSequence[] GetGLDrawData() {
             List<GLAtlasDrawSequence> sequences = new List<GLAtlasDrawSequence>();
+            if (!HasEngine(nameof(SDL.GetGLTextDrawData))) return sequences.ToArray();
             NativePtr<GLAtlasDrawSequence> node = SDL.GetGLTextDrawData(ref Ref);
             while (!node.IsNull) {
                 ref GLDrawSequenceNode current = ref new NativePtr<GLDrawSequenceNode>(node).AsRef();
@@ -44,6 +45,7 @@ namespace CSDL.TTF {
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.GetGPUTextDrawData"/>
         public GPUAtlasDrawSequence[] GetGPUDrawData() {
             List<GPUAtlasDrawSequence> sequences = new List<GPUAtlasDrawSequence>();
+            if (!HasEngine(nameof(SDL.GetGPUTextDrawData))) return sequences.ToArray();
             IntPtr node = SDL.GetGPUTextDrawData(ref Ref);
             while (node != IntPtr.Zero) {
                 ref GPUDrawSequenceNode current = ref new NativePtr<GPUDrawSequenceNode>(node).AsRef();
