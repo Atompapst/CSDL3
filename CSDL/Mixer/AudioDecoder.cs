@@ -51,10 +51,17 @@ namespace CSDL.Mixer {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.GetNumAudioDecoders"/>
-        public static int Count => SDL.GetNumAudioDecoders();
+        /// <remarks>Initializes SDL_mixer if needed: before MIX_Init it reports -1.</remarks>
+        public static int Count {
+            get {
+                Mixer.EnsureInitialized();
+                return SDL.GetNumAudioDecoders();
+            }
+        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.GetAudioDecoder"/>
         public static string? GetName(int index) {
+            Mixer.EnsureInitialized();
             return SDL.GetAudioDecoder(index).ToUtf8StringOrLog();
         }
 

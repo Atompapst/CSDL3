@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Zlib
 
 using System;
+using System.Collections.Generic;
 using CSDL.Properties;
 
 namespace CSDL.Mixer {
@@ -91,17 +92,34 @@ namespace CSDL.Mixer {
             // themselves are released only after the track is gone, since the mixer thread may still read them.
             (long stream, long io) = TakeInputs(handle);
 
+            if (IsInOwnCallback(handle.Ptr)) {
+                // SDL_mixer only marks the track and destroys it after this callback returned, so
+                // its inputs and callbacks stay in use until then - see Track.Deferred.cs.
+                nint mixer = SDL.GetTrackMixer(handle).Ptr;
+                List<(string Id, bool Stopped)> retired;
+                lock (CallbackLock) {
+                    ClearNativeCallbacks(handle);
+                    retired = RetireCallbackRegistrations(handle.Ptr);
+                }
+
+                SDL.DestroyTrack(handle);
+                Defer(mixer, new DeferredRelease(stream, io, retired));
+                return;
+            }
+
             lock (CallbackLock) {
-                SDL.SetTrackCookedCallback(handle, null!, IntPtr.Zero);
-                SDL.SetTrackRawCallback(handle, null!, IntPtr.Zero);
-                SDL.SetTrackStoppedCallback(handle, null!, IntPtr.Zero);
-                CallbackRegistry.Unregister<TrackMixCallback, MIX_TrackMixCallbackNative>(CookedCallbackIdFor(handle.Ptr));
-                CallbackRegistry.Unregister<TrackMixCallback, MIX_TrackMixCallbackNative>(RawCallbackIdFor(handle.Ptr));
-                CallbackRegistry.Unregister<TrackStoppedCallback, MIX_TrackStoppedCallbackNative>(StoppedCallbackIdFor(handle.Ptr));
+                ClearNativeCallbacks(handle);
+                ReleaseCallbackRegistrations(handle.Ptr);
             }
 
             SDL.DestroyTrack(handle);
             ReleaseInputs(stream, io);
+        }
+
+        private static void ClearNativeCallbacks(NativePtr<Opaque.SdlTrack> handle) {
+            SDL.SetTrackCookedCallback(handle, null!, IntPtr.Zero);
+            SDL.SetTrackRawCallback(handle, null!, IntPtr.Zero);
+            SDL.SetTrackStoppedCallback(handle, null!, IntPtr.Zero);
         }
 
         public bool Equals(Track other) {

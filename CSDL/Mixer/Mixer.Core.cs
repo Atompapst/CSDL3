@@ -31,8 +31,9 @@ namespace CSDL.Mixer {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.DestroyMixer" />
         public void Dispose() {
-            // Found while the mixer is still live: afterwards its tracks no longer resolve.
-            nint[] tracks = OwnedTracks();
+            // Found while the mixer is still live: afterwards its tracks and groups no longer resolve.
+            nint[] tracks = OwnedPointers<Opaque.SdlTrack>();
+            nint[] groups = OwnedPointers<Opaque.SdlGroup>();
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlMixer> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
 
@@ -42,9 +43,23 @@ namespace CSDL.Mixer {
                 inputs[i] = Track.TakeInputs(new NativePtr<Opaque.SdlTrack>(tracks[i]));
             }
 
-            ReleaseCallbacks(handle.Ptr);
-            SDL.DestroyMixer(handle);
+            System.Collections.Generic.List<Track.DeferredRelease>? deferred;
+            lock (Track.MixerLifetimeLock) {
+                SDL.DestroyMixer(handle);
+                // Tracks disposed from their own callbacks and still waiting for this mixer.
+                deferred = Track.TakeDeferred(handle.Ptr);
+            }
 
+            // Only now does nothing call back into the mixer, its tracks or its groups any more.
+            ReleaseCallbacks(handle.Ptr);
+            foreach (nint track in tracks) {
+                Track.ReleaseCallbackRegistrations(track);
+            }
+            foreach (nint group in groups) {
+                Group.ReleaseCallbacks(group);
+            }
+
+            Track.RunDeferred(deferred);
             foreach ((long stream, long io) in inputs) {
                 Track.ReleaseInputs(stream, io);
             }
@@ -74,8 +89,8 @@ namespace CSDL.Mixer {
             return $"{nameof(Mixer)}({_id})";
         }
 
-        private nint[] OwnedTracks() {
-            ushort trackTag = HandleTable.TagOf<Opaque.SdlTrack>();
+        private nint[] OwnedPointers<T>() where T : unmanaged {
+            ushort trackTag = HandleTable.TagOf<T>();
             HandleTable.OwnedEntry[] owned = new HandleTable.OwnedEntry[16];
             int count;
             while ((count = HandleTable.FindOwned(_id.AsOwner, owned)) == owned.Length) {
@@ -85,7 +100,7 @@ namespace CSDL.Mixer {
             System.Collections.Generic.List<nint> tracks = new System.Collections.Generic.List<nint>(count);
             for (int i = 0; i < count; i++) {
                 if (owned[i].Tag != trackTag) continue;
-                nint pointer = HandleTable.PointerOrZero(new HandleId<Opaque.SdlTrack>(owned[i].Id));
+                nint pointer = HandleTable.PointerOrZero(new HandleId<T>(owned[i].Id));
                 if (pointer != 0 && !tracks.Contains(pointer)) tracks.Add(pointer);
             }
             return tracks.ToArray();

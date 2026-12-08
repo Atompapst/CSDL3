@@ -27,7 +27,9 @@ namespace CSDL.Mixer {
                 if (mixer.IsNull) {
                     Error.LogError(nameof(SDL.GetGroupMixer));
                 }
-                return new Mixer(mixer, HandleKind.Borrowed);
+                // Normally a view of the mixer's own slot; should the mixer be unknown here, the
+                // fallback slot at least dies with this group instead of outliving everything.
+                return new Mixer(mixer, HandleKind.Borrowed, _id.AsOwner);
             }
         }
 
@@ -53,8 +55,10 @@ namespace CSDL.Mixer {
             return $"GroupPostMix:{handle}";
         }
 
+        private static readonly object CallbackLock = new object();
+
         /// <summary>Drops the post-mix callback registered for this Group, if any.</summary>
-        private static void ReleaseCallbacks(nint handle) {
+        internal static void ReleaseCallbacks(nint handle) {
             CallbackRegistry.Unregister<GroupMixCallback, MIX_GroupMixCallbackNative>(PostMixCallbackId(handle));
         }
 
@@ -62,32 +66,38 @@ namespace CSDL.Mixer {
         public bool SetPostMixCallback(GroupMixCallback callback, object? userData = null) {
             ArgumentNullException.ThrowIfNull(callback);
 
-            nint handle = Handle.Ptr;
-            string id = PostMixCallbackId(handle);
+            NativePtr<Opaque.SdlGroup> group = Handle;
+            string id = PostMixCallbackId(group.Ptr);
 
-            // Replace rather than stack: one callback per Group, so the previous registration under
-            // this key goes first - which also frees the userdata it pinned.
-            CallbackRegistry.Unregister<GroupMixCallback, MIX_GroupMixCallbackNative>(id);
-
+            // One callback per Group, replaced rather than stacked. The new one is registered under
+            // a throwaway id first: SDL_mixer swaps it under the mixer lock it also mixes under, so
+            // the previous registration (and the userdata it pinned) may go only after the swap.
             MIX_GroupMixCallbackNative native = GroupMixCallbackWrapper.Create(callback);
-            (IntPtr functionPtr, IntPtr userdataPtr) reg = CallbackRegistry.Register(id, callback, native, userData);
-            if (!SDL.SetGroupPostMixCallback(Handle, native, reg.userdataPtr).LogIfFalse()) {
-                CallbackRegistry.Unregister<GroupMixCallback, MIX_GroupMixCallbackNative>(id);
-                return false;
-            }
+            string staging = $"{id}:pending:{Guid.NewGuid()}";
+            (IntPtr functionPtr, IntPtr userdataPtr) reg = CallbackRegistry.Register(staging, callback, native, userData);
 
-            return true;
+            lock (CallbackLock) {
+                if (!SDL.SetGroupPostMixCallback(group, native, reg.userdataPtr).LogIfFalse()) {
+                    CallbackRegistry.Unregister<GroupMixCallback, MIX_GroupMixCallbackNative>(staging);
+                    return false;
+                }
+
+                CallbackRegistry.Unregister<GroupMixCallback, MIX_GroupMixCallbackNative>(id);
+                return CallbackRegistry.UpdateId<GroupMixCallback, MIX_GroupMixCallbackNative>(staging, id);
+            }
         }
 
         /// <summary>Removes the Group's post-mix callback.</summary>
         public bool ClearPostMixCallback() {
-            nint handle = Handle.Ptr;
-            if (!SDL.SetGroupPostMixCallback(Handle, null!, IntPtr.Zero).LogIfFalse()) {
-                return false;
-            }
+            NativePtr<Opaque.SdlGroup> group = Handle;
+            lock (CallbackLock) {
+                if (!SDL.SetGroupPostMixCallback(group, null!, IntPtr.Zero).LogIfFalse()) {
+                    return false;
+                }
 
-            ReleaseCallbacks(handle);
-            return true;
+                ReleaseCallbacks(group.Ptr);
+                return true;
+            }
         }
 
     }

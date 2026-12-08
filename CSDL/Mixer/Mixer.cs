@@ -13,6 +13,7 @@ namespace CSDL.Mixer {
     public readonly partial struct Mixer {
         private static bool _initialized;
         private static readonly object InitializationLock = new object();
+        private static readonly object CallbackLock = new object();
         
         static Mixer() {
             Init.OnQuit += Quit;
@@ -150,12 +151,24 @@ namespace CSDL.Mixer {
         }
 
         /// <summary>
-        /// Gets every currently-existing track carrying <paramref name="tag"/>, or every track this
-        /// mixer owns if <paramref name="tag"/> is <see langword="null"/>. The returned tracks are
-        /// borrowed handles - the mixer still owns them, so do not dispose them.
+        /// Gets every currently-existing track carrying <paramref name="tag"/>, or, if
+        /// <paramref name="tag"/> is <see langword="null"/>, every track of this mixer that is known
+        /// here (created through <see cref="CreateTrack"/> or returned earlier and not yet disposed) -
+        /// SDL_mixer itself has no way to list untagged tracks. The returned tracks are borrowed
+        /// handles - the mixer still owns them, so do not dispose them.
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.GetTaggedTracks"/>
         public Track[] GetTaggedTracks(string? tag = null) {
+            if (tag is null) {
+                // MIX_GetTaggedTracks rejects a NULL tag (InvalidParamError).
+                nint[] known = OwnedPointers<Opaque.SdlTrack>();
+                Track[] all = new Track[known.Length];
+                for (int i = 0; i < known.Length; i++) {
+                    all[i] = new Track(known[i], false, this);
+                }
+                return all;
+            }
+
             IntPtr tracks = SDL.GetTaggedTracks(Handle, tag, out int count);
             if (tracks == IntPtr.Zero) {
                 Error.LogError(nameof(GetTaggedTracks));
@@ -236,31 +249,39 @@ namespace CSDL.Mixer {
         public bool SetPostMixCallback(PostMixCallback callback, object? userData = null) {
             ArgumentNullException.ThrowIfNull(callback);
 
-            nint handle = Handle.Ptr;
-            string id = PostMixCallbackId(handle);
+            NativePtr<Opaque.SdlMixer> mixer = Handle;
+            string id = PostMixCallbackId(mixer.Ptr);
 
-            // one callback per mixer
-            CallbackRegistry.Unregister<PostMixCallback, MIX_PostMixCallbackNative>(id);
-
+            // Registered under a throwaway id first: SDL_mixer swaps the callback under the mixer
+            // lock it also mixes under, so the previous one may be released only once the swap is
+            // done - releasing it first would free its userdata while the mixer thread could still
+            // be inside it, and a failed swap would leave SDL_mixer calling a released callback.
             MIX_PostMixCallbackNative native = PostMixCallbackWrapper.Create(callback);
-            (IntPtr functionPtr, IntPtr userdataPtr) reg = CallbackRegistry.Register(id, callback, native, userData);
-            if (!SDL.SetPostMixCallback(Handle, native, reg.userdataPtr).LogIfFalse()) {
-                CallbackRegistry.Unregister<PostMixCallback, MIX_PostMixCallbackNative>(id);
-                return false;
-            }
+            string staging = $"{id}:pending:{Guid.NewGuid()}";
+            (IntPtr functionPtr, IntPtr userdataPtr) reg = CallbackRegistry.Register(staging, callback, native, userData);
 
-            return true;
+            lock (CallbackLock) {
+                if (!SDL.SetPostMixCallback(mixer, native, reg.userdataPtr).LogIfFalse()) {
+                    CallbackRegistry.Unregister<PostMixCallback, MIX_PostMixCallbackNative>(staging);
+                    return false;
+                }
+
+                CallbackRegistry.Unregister<PostMixCallback, MIX_PostMixCallbackNative>(id);
+                return CallbackRegistry.UpdateId<PostMixCallback, MIX_PostMixCallbackNative>(staging, id);
+            }
         }
 
         /// <summary>Removes the mixer post-mix callback.</summary>
         public bool ClearPostMixCallback() {
-            nint handle = Handle.Ptr;
-            if (!SDL.SetPostMixCallback(Handle, null!, IntPtr.Zero).LogIfFalse()) {
-                return false;
-            }
+            NativePtr<Opaque.SdlMixer> mixer = Handle;
+            lock (CallbackLock) {
+                if (!SDL.SetPostMixCallback(mixer, null!, IntPtr.Zero).LogIfFalse()) {
+                    return false;
+                }
 
-            ReleaseCallbacks(handle);
-            return true;
+                ReleaseCallbacks(mixer.Ptr);
+                return true;
+            }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.LockMixer"/>

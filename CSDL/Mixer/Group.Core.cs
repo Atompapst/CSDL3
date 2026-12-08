@@ -30,8 +30,10 @@ namespace CSDL.Mixer {
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlGroup> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
 
-            ReleaseCallbacks(handle.Ptr);
+            // DestroyGroup takes the mixer lock the post-mix callback runs under: afterwards it is
+            // neither running nor reachable, and only then may its registration go.
             SDL.DestroyGroup(handle);
+            ReleaseCallbacks(handle.Ptr);
         }
 
         public bool Equals(Group other) {

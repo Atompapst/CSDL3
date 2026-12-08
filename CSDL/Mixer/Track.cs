@@ -22,7 +22,9 @@ namespace CSDL.Mixer {
                 if (mixer.IsNull) {
                     Error.LogError(nameof(SDL.GetTrackMixer));
                 }
-                return new Mixer(mixer, HandleKind.Borrowed);
+                // Normally a view of the mixer's own slot; should the mixer be unknown here, the
+                // fallback slot at least dies with this track instead of outliving everything.
+                return new Mixer(mixer, HandleKind.Borrowed, _id.AsOwner);
             }
         }
 
@@ -45,7 +47,8 @@ namespace CSDL.Mixer {
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.GetTrackAudio"/>
         public Audio GetAudio() {
-            return new Audio(SDL.GetTrackAudio(Handle), HandleKind.Borrowed);
+            // Owned by the track: a slot created here (input not known yet) goes stale with it.
+            return new Audio(SDL.GetTrackAudio(Handle), HandleKind.Borrowed, _id.AsOwner);
         }
 
         /// <summary>
@@ -55,7 +58,8 @@ namespace CSDL.Mixer {
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.GetTrackAudioStream"/>
         public CSDL.Audio.AudioStream GetAudioStream() {
-            return new CSDL.Audio.AudioStream(SDL.GetTrackAudioStream(Handle), HandleKind.Borrowed);
+            // Owned by the track: a slot created here (input not known yet) goes stale with it.
+            return new CSDL.Audio.AudioStream(SDL.GetTrackAudioStream(Handle), HandleKind.Borrowed, _id.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mixer.SetTrackAudio"/>
@@ -251,7 +255,7 @@ namespace CSDL.Mixer {
             ArgumentNullException.ThrowIfNull(callback);
             NativePtr<Opaque.SdlTrack> track = Handle;
             return Install(
-                SetTrackCooked, track, TrackMixCallbackWrapper.Create(callback), callback, userData,
+                SetTrackCooked, track, Guard(TrackMixCallbackWrapper.Create(callback)), callback, userData,
                 CookedCallbackIdFor(track.Ptr));
         }
 
@@ -260,7 +264,7 @@ namespace CSDL.Mixer {
             ArgumentNullException.ThrowIfNull(callback);
             NativePtr<Opaque.SdlTrack> track = Handle;
             return Install(
-                SetTrackRaw, track, TrackMixCallbackWrapper.Create(callback), callback, userData,
+                SetTrackRaw, track, Guard(TrackMixCallbackWrapper.Create(callback)), callback, userData,
                 RawCallbackIdFor(track.Ptr));
         }
 
@@ -269,7 +273,7 @@ namespace CSDL.Mixer {
             ArgumentNullException.ThrowIfNull(callback);
             NativePtr<Opaque.SdlTrack> track = Handle;
             return Install(
-                SetTrackStopped, track, TrackStoppedCallbackWrapper.Create(callback), callback, userData,
+                SetTrackStopped, track, Guard(TrackStoppedCallbackWrapper.Create(callback)), callback, userData,
                 StoppedCallbackIdFor(track.Ptr));
         }
 

@@ -13,6 +13,30 @@ namespace CSDL.Audio {
 
         internal AudioStream(NativePtr<Opaque.SdlAudioStream> handle, HandleKind kind, OwnerId owner = default) {
             _id = HandleTable.Acquire(handle, kind, owner);
+            if (kind == HandleKind.Owned && !_id.IsDefault) {
+                HoldAudioSubsystem(handle);
+            }
+        }
+
+        /// <summary>
+        ///     Takes one reference on the audio subsystem for as long as this stream is owned here.
+        /// </summary>
+        /// <remarks>
+        ///     <c>SDL_QuitAudio</c> destroys every stream with <c>SDL_PROP_AUDIOSTREAM_AUTO_CLEANUP_BOOLEAN</c>
+        ///     set (the default). Without a reference of our own, whoever else holds the last one -
+        ///     SDL_mixer's <c>MIX_DestroyMixer</c>, say, which balances the <c>SDL_Init(AUDIO)</c> of
+        ///     <c>MIX_CreateMixerDevice</c> - would quit audio under a stream we still free in
+        ///     <see cref="Dispose" />. <see cref="Init.InitSubSystem" /> does not count: it skips
+        ///     subsystems that are already up. A full <see cref="Init.Quit" /> still ends everything;
+        ///     the handle table is reset with it, so <see cref="Dispose" /> then gives nothing back.
+        /// </remarks>
+        private void HoldAudioSubsystem(NativePtr<Opaque.SdlAudioStream> handle) {
+            if (CSDL.SDL.InitSubSystem(InitFlags.Audio)) return;
+
+            string error = Error.GetError();
+            HandleTable.Release(_id, out _, out _);
+            SDL.DestroyAudioStream(handle);
+            throw new InvalidOperationException($"{nameof(CSDL.SDL.InitSubSystem)}(Audio) failed: {error}");
         }
 
         internal HandleId<Opaque.SdlAudioStream> TableId => _id;
@@ -61,6 +85,7 @@ namespace CSDL.Audio {
                 Unregister(PutCallbackIdFor(handle.Ptr));
             }
             SDL.DestroyAudioStream(handle);
+            CSDL.SDL.QuitSubSystem(InitFlags.Audio); // the reference HoldAudioSubsystem took
         }
 
         public bool Equals(AudioStream other) {
