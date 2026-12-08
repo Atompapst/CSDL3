@@ -54,7 +54,7 @@ namespace CSDL.Extensions {
         }
 
         /// <summary>
-        ///     Throws via <see cref="Error.ThrowIfError"/> if the pointer is null.
+        ///     Throws via <see cref="Error.Throw"/> if the pointer is null.
         /// </summary>
         /// <remarks>
         ///     Use this after an SDL call that hands back a new handle/instance, where a null pointer
@@ -64,7 +64,7 @@ namespace CSDL.Extensions {
             this NativePtr<T> ptr,
             [CallerArgumentExpression(nameof(ptr))] string? operation = null) where T : unmanaged {
             if (ptr.IsNull) {
-                Error.ThrowIfError(operation ?? "SDL operation");
+                Error.Throw(operation ?? "SDL operation");
             }
 
             return ptr;

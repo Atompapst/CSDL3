@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 namespace CSDL.Extensions {
     internal static class CBoolExtensions {
         /// <summary>
-        ///     Throws via <see cref="Error.ThrowIfError"/> if the result is <see langword="false"/>.
+        ///     Throws via <see cref="Error.Throw"/> if the result is <see langword="false"/>.
         /// </summary>
         /// <remarks>
         ///     Use this for calls whose failure should abort the operation - typically construction,
@@ -13,7 +13,7 @@ namespace CSDL.Extensions {
         /// </remarks>
         internal static bool ThrowIfFalse(this CBool result, [CallerArgumentExpression(nameof(result))] string? operation = null) {
             if (!result) {
-                Error.ThrowIfError(operation ?? "SDL operation");
+                Error.Throw(operation ?? "SDL operation");
                 return false;
             }
 

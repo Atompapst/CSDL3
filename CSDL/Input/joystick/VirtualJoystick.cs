@@ -77,7 +77,7 @@ namespace CSDL.Input {
             JoystickID id = SDL.AttachVirtualJoystick(in desc);
             if (id.Value == 0) {
                 VirtualJoystickDesc.Detach(callbackId);
-                Error.ThrowIfError(nameof(Attach));
+                Error.Throw(nameof(Attach));
             }
 
             return new VirtualJoystick(id, callbackId);

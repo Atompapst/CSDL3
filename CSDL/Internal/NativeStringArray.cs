@@ -42,29 +42,9 @@ namespace CSDL {
         }
 
         /// <summary>
-        /// Allocates a native <c>char**</c>-style argv from a managed string[] - one UTF8, null-terminated
-        /// copy per element, packed into an array of pointers. Dispose the result to free both.
-        /// </summary>
-        public static Native Allocate(string[] args) {
-            args ??= Array.Empty<string>();
-
-            IntPtr[] entries = new IntPtr[args.Length];
-            for (int i = 0; i < args.Length; i++) {
-                entries[i] = Marshal.StringToCoTaskMemUTF8(args[i] ?? string.Empty);
-            }
-
-            IntPtr argv = Marshal.AllocCoTaskMem(IntPtr.Size * Math.Max(args.Length, 1));
-            for (int i = 0; i < args.Length; i++) {
-                Marshal.WriteIntPtr(argv, i * IntPtr.Size, entries[i]);
-            }
-
-            return new Native(argv, entries, args.Length);
-        }
-
-        /// <summary>
-        /// Allocates a native <c>char**</c> like <see cref="Allocate"/>, but with an extra NULL entry
-        /// after the last string - the shape C APIs expect when they take an argv without a separate
-        /// count (e.g. <c>SDL_CreateProcess</c>). Dispose the result to free both.
+        /// Allocates a native <c>char**</c> with an extra NULL entry after the last string - the shape
+        /// C APIs expect when they take an argv without a separate count (e.g. <c>SDL_CreateProcess</c>).
+        /// Dispose the result to free both.
         /// </summary>
         public static Native AllocateNullTerminated(string[] args) {
             args ??= Array.Empty<string>();
@@ -84,7 +64,7 @@ namespace CSDL {
         }
 
         /// <summary>
-        /// Owns a native argv array allocated by <see cref="Allocate"/>; frees every entry and the
+        /// Owns a native argv array allocated by <see cref="AllocateNullTerminated"/>; frees every entry and the
         /// pointer array itself on <see cref="Dispose"/>.
         /// </summary>
         public readonly struct Native : IDisposable {

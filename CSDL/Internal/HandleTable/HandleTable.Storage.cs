@@ -34,13 +34,32 @@ namespace CSDL {
         /// <summary>Rents since the last sweep, so its cost can be amortised against them.</summary>
         private static int _rentsSinceSweep;
 
-        /// <summary>Drops all bookkeeping. Only valid once SDL itself has been torn down.</summary>
+        /// <summary>Retires every slot at once. Only valid once SDL itself has been torn down.</summary>
+        /// <remarks>
+        ///     The slots and their generations are kept: starting over at generation 1 would let an
+        ///     id from before SDL_Quit resolve to whatever reuses its slot after the next init.
+        /// </remarks>
         internal static void Reset() {
             lock (Gate) {
-                Volatile.Write(ref _segments, new Slot[]?[4]);
-                FreeSlots.Clear();
                 Interned.Clear();
-                _slotsUsed = 0;
+                FreeSlots.Clear();
+
+                for (int slot = _slotsUsed - 1; slot >= 0; slot--) {
+                    ref Slot entry = ref SegmentOf(slot)[slot & SegmentMask];
+                    if (entry.Pointer != 0) {
+                        entry.Pointer = 0;
+                        entry.Kind = HandleKind.Borrowed;
+                        entry.Owner = 0;
+                        entry.TypeTag = 0;
+                        entry.SurvivesOwner = false;
+                        entry.RefCount = 0;
+                        entry.Generation++;
+                    }
+
+                    // Never reuse a slot after generation overflow; old handles must stay stale.
+                    if (entry.Generation != 0) FreeSlots.Push(slot);
+                }
+
                 _retiresSinceSweep = 0;
                 _rentsSinceSweep = 0;
             }

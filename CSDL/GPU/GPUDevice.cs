@@ -42,7 +42,7 @@ namespace CSDL.GPU {
         public void ClaimWindow(Window window) {
             NativePtr<Opaque.SdlWindow> windowHandle = window.Handle;
             if (!SDL.ClaimWindowForGPUDevice(Handle, windowHandle)) {
-                Error.ThrowIfError(nameof(ClaimWindow));
+                Error.Throw(nameof(ClaimWindow));
                 return;
             }
 

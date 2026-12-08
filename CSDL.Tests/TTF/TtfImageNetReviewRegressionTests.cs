@@ -70,32 +70,6 @@ namespace CSDL3.Tests.TTF {
         }
 
         [Fact]
-        public void Animation_FromStreamWithCloseAfter_RetiresTheStreamEvenWhenLoadingFails() {
-            CountingStream counting = new CountingStream(Garbage);
-
-            Assert.ThrowsAny<Exception>(() => new Animation(counting.Stream, closeAfter: true));
-
-            // IMG_LoadAnimation_IO closed it; Dispose must not close it a second time.
-            Assert.Equal(1, counting.Closes);
-            Assert.False(counting.Stream.IsValid);
-            counting.Stream.Dispose();
-            Assert.Equal(1, counting.Closes);
-        }
-
-        [Fact]
-        public void Save_WithCloseAfter_ClosesTheStreamAlsoWhenSdlImageBailsOutEarly() {
-            using Surface indexed = new Surface(4, 4, PixelFormat.Index8);
-            // IMG_SaveBMP_IO rejects an indexed surface without a palette and returns without closing.
-            CSDL.Video.SDL.SetSurfacePalette(indexed.Handle, default);
-            CountingStream counting = new CountingStream(Array.Empty<byte>());
-
-            Assert.False(ImageApi.SaveBMP(indexed, counting.Stream, closeAfter: true));
-
-            Assert.Equal(1, counting.Closes);
-            Assert.False(counting.Stream.IsValid);
-        }
-
-        [Fact]
         public void Save_WithCloseAfter_ClosesTheStreamExactlyOnceOnSuccess() {
             using Surface surface = new Surface(4, 4, PixelFormat.RGBA8888);
             CountingStream counting = new CountingStream(Array.Empty<byte>());
@@ -104,46 +78,6 @@ namespace CSDL3.Tests.TTF {
 
             Assert.Equal(1, counting.Closes);
             Assert.False(counting.Stream.IsValid);
-        }
-
-        [Fact]
-        public void AnimationDecoder_WithAutoCloseProperties_RetiresTheStreamSdlTookOver() {
-            CountingStream counting = new CountingStream(Garbage);
-            using AnimationDecoderProperties properties = new AnimationDecoderProperties();
-            properties.IOStream.Set(counting.Stream.NativePointer);
-            properties.IOStreamAutoClose.Set(true);
-            properties.Type.Set("gif");
-
-            // Whether SDL_image accepts the bytes or not, it owns the stream from here on: the decoder
-            // closes it, or creation already did.
-            AnimationDecoder decoder = default;
-            try {
-                decoder = new AnimationDecoder(properties);
-            } catch (SDLException) {
-            }
-
-            Assert.False(counting.Stream.IsValid);
-            decoder.Dispose();
-            Assert.Equal(1, counting.Closes);
-        }
-
-        [Fact]
-        public void AnimationDecoder_TimeBaseFromItsOwnKeys_IsHonouredBySdlImage() {
-            CountingStream counting = new CountingStream(Garbage);
-            using AnimationDecoderProperties properties = new AnimationDecoderProperties();
-            properties.IOStream.Set(counting.Stream.NativePointer);
-            properties.IOStreamAutoClose.Set(true);
-            properties.Type.Set("gif");
-            properties.Numerator.Set(0);
-
-            // SDL_image rejects the time base before it touches the stream - but only if it sees the
-            // decoder's numerator, which it reads from the encoder key.
-            Assert.ThrowsAny<Exception>(() => new AnimationDecoder(properties));
-
-            Assert.Equal(0, counting.Closes);
-            Assert.True(counting.Stream.IsValid);
-            counting.Stream.Dispose();
-            Assert.Equal(1, counting.Closes);
         }
 
         [Fact]

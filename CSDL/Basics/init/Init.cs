@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Zlib
 
 using System;
+using System.Runtime.ExceptionServices;
 using CSDL.Extensions;
 
 namespace CSDL {
@@ -132,28 +133,64 @@ namespace CSDL {
                 return;
             }
 
-            Exception? callbackException = null;
+            ExceptionDispatchInfo? callbackException = null;
 
             try {
-                try {
-                    OnQuit?.Invoke();
-                } catch (Exception ex) {
-                    callbackException = ex;
-                }
-                HandleTable.ReportLeaks();
-                // Before SDL_Quit: it unloads the async IO backend the reaper queue lives on.
-                File.AsyncIOReaper.Shutdown();
+                callbackException = PrepareQuit();
                 SDL.Quit();
             }
             finally {
-                HandleTable.Reset();
-                _state.SetFalse();
-                SubSystemsQuit?.Invoke();
+                FinishQuit();
             }
 
-            if (callbackException != null) {
-                throw callbackException;
+            callbackException?.Throw();
+        }
+
+        /// <summary>Set between <see cref="BeginExternalQuit"/> and <see cref="EndExternalQuit"/>.</summary>
+        private static bool _externalQuitPending;
+
+        /// <summary>
+        ///     The part of <see cref="Quit"/> that has to run while SDL is still up, for a caller
+        ///     that is about to see SDL_Quit run without going through <see cref="Quit"/>:
+        ///     SDL_QuitMainCallbacks calls it straight after SDL_AppQuit.
+        /// </summary>
+        /// <returns>Whatever an <see cref="OnQuit"/> handler threw, or <see langword="null"/>.</returns>
+        internal static ExceptionDispatchInfo? BeginExternalQuit() {
+            if (!_state.ShouldQuit && Initialized == 0) {
+                return null;
             }
+
+            _externalQuitPending = true;
+            return PrepareQuit();
+        }
+
+        /// <summary>The rest of <see cref="Quit"/>, once SDL_Quit has run outside of it.</summary>
+        internal static void EndExternalQuit() {
+            if (!_externalQuitPending) {
+                return;
+            }
+
+            _externalQuitPending = false;
+            FinishQuit();
+        }
+
+        private static ExceptionDispatchInfo? PrepareQuit() {
+            ExceptionDispatchInfo? callbackException = null;
+            try {
+                OnQuit?.Invoke();
+            } catch (Exception ex) {
+                callbackException = ExceptionDispatchInfo.Capture(ex);
+            }
+            HandleTable.ReportLeaks();
+            // Before SDL_Quit: it unloads the async IO backend the reaper queue lives on.
+            File.AsyncIOReaper.Shutdown();
+            return callbackException;
+        }
+
+        private static void FinishQuit() {
+            HandleTable.Reset();
+            _state.SetFalse();
+            SubSystemsQuit?.Invoke();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Init.WasInit"/>
@@ -206,10 +243,17 @@ namespace CSDL {
 
             bool firstInitThroughWrapper = _state.ShouldInit;
 
-            if (Initialized == 0) {
-                InitCore(missing, SDL.Init, nameof(SDL.Init));
-            } else {
-                InitCore(missing, SDL.InitSubSystem, nameof(SDL.InitSubSystem));
+            try {
+                if (Initialized == 0) {
+                    InitCore(missing, SDL.Init, nameof(SDL.Init));
+                } else {
+                    InitCore(missing, SDL.InitSubSystem, nameof(SDL.InitSubSystem));
+                }
+            } catch when (firstInitThroughWrapper) {
+                // ShouldInit left the state at INITIALIZING; every later ShouldInit/ShouldQuit
+                // would wait for that transition to finish, forever.
+                _state.SetFalse();
+                throw;
             }
 
             _state.SetTrue();

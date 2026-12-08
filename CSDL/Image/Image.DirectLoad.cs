@@ -171,7 +171,7 @@ namespace CSDL.Image {
             if (xpm.Length == 0) {
                 throw new ArgumentException("An XPM image needs at least a header line.", nameof(xpm));
             }
-            return NativeStringArray.Allocate(xpm);
+            return NativeStringArray.AllocateNullTerminated(xpm);
         }
 
         private static Surface Wrap(NativePtr<SurfaceData> surface) {

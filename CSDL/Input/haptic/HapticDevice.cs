@@ -59,7 +59,7 @@ namespace CSDL.Input {
         public HapticEffectID CreateEffect(in HapticEffect effect) {
             HapticEffectID result = SDL.CreateHapticEffect(Handle, in effect);
             if (result.Value == -1) {
-                Error.ThrowIfError(nameof(CreateEffect));
+                Error.Throw(nameof(CreateEffect));
             }
             return result;
         }

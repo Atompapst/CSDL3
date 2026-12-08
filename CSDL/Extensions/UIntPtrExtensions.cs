@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace CSDL.Extensions {
     internal static class UIntPtrExtensions {
         /// <summary>
-        ///     Throws via <see cref="Error.ThrowIfError"/> if the value is <see cref="UIntPtr.Zero"/>.
+        ///     Throws via <see cref="Error.Throw"/> if the value is <see cref="UIntPtr.Zero"/>.
         /// </summary>
         /// <remarks>
         ///     Use this for <c>size_t</c>-returning SDL calls whose documentation says 0 signals a
@@ -17,7 +17,7 @@ namespace CSDL.Extensions {
         /// </remarks>
         internal static UIntPtr ThrowIfInvalid(this UIntPtr value, [CallerArgumentExpression(nameof(value))] string? operation = null) {
             if (value == UIntPtr.Zero) {
-                Error.ThrowIfError(operation ?? "SDL operation");
+                Error.Throw(operation ?? "SDL operation");
             }
 
             return value;
