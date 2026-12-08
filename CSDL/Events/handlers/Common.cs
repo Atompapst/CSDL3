@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Zlib
 
 using System;
+using System.Threading;
 
 namespace CSDL.EventHandlers.Interfaces {
     public interface IApplicationEvents {
@@ -33,6 +34,20 @@ namespace CSDL.EventHandlers {
         private bool _didEnterForeground;
         private bool _localeChanged;
         private bool _systemThemeChanged;
+
+        // Lifecycle events reach us only through an event watch, which SDL may call on any thread
+        // and between two polls. They are parked here and published by the next BeginCycle, so the
+        // flags are only ever touched on the polling thread and survive into the frame that reads them.
+        private readonly object _pendingLock = new object();
+        private int _pendingLifecycle;
+        private CommonEvent? _pendingLastEvent;
+
+        private const int PendingTerminating = 1 << 0;
+        private const int PendingLowMemory = 1 << 1;
+        private const int PendingWillEnterBackground = 1 << 2;
+        private const int PendingDidEnterBackground = 1 << 3;
+        private const int PendingWillEnterForeground = 1 << 4;
+        private const int PendingDidEnterForeground = 1 << 5;
 
         public event Action<CommonEvent>? Any;
 
@@ -75,6 +90,31 @@ namespace CSDL.EventHandlers {
             Any?.Invoke(commonEvent);
         }
 
+        /// <summary>
+        ///     Lifecycle events from the event watch. <see cref="Any"/> still fires right away: SDL
+        ///     expects e.g. <see cref="EventType.Terminating"/> to be handled within the watch call.
+        /// </summary>
+        internal void HandleFromWatch(CommonEvent commonEvent) {
+            int bit = (EventType)commonEvent.Type switch {
+                EventType.Terminating => PendingTerminating,
+                EventType.LowMemory => PendingLowMemory,
+                EventType.WillEnterBackground => PendingWillEnterBackground,
+                EventType.DidEnterBackground => PendingDidEnterBackground,
+                EventType.WillEnterForeground => PendingWillEnterForeground,
+                EventType.DidEnterForeground => PendingDidEnterForeground,
+                _ => 0
+            };
+
+            lock (_pendingLock) {
+                _pendingLastEvent = commonEvent;
+                Volatile.Write(ref _pendingLifecycle, _pendingLifecycle | bit);
+            }
+
+            Any?.Invoke(commonEvent);
+        }
+
+        protected override bool HasPendingState => Volatile.Read(ref _pendingLifecycle) != 0;
+
         public bool HasEvent() {
             return LastEvent.HasValue;
         }
@@ -112,15 +152,30 @@ namespace CSDL.EventHandlers {
         }
 
         protected override void ResetState() {
+            int pending;
+            CommonEvent? last;
+            lock (_pendingLock) {
+                pending = _pendingLifecycle;
+                last = _pendingLastEvent;
+                Volatile.Write(ref _pendingLifecycle, 0);
+                _pendingLastEvent = null;
+            }
+            
             _quitRequested = false;
-            _terminating = false;
-            _lowMemory = false;
-            _willEnterBackground = false;
-            _didEnterBackground = false;
-            _willEnterForeground = false;
-            _didEnterForeground = false;
             _localeChanged = false;
             _systemThemeChanged = false;
+            
+            _terminating = (pending & PendingTerminating) != 0;
+            _lowMemory = (pending & PendingLowMemory) != 0;
+            _willEnterBackground = (pending & PendingWillEnterBackground) != 0;
+            _didEnterBackground = (pending & PendingDidEnterBackground) != 0;
+            _willEnterForeground = (pending & PendingWillEnterForeground) != 0;
+            _didEnterForeground = (pending & PendingDidEnterForeground) != 0;
+
+            if (pending != 0) {
+                LastEvent = last;
+                MarkDirty(); // damit die Flags im übernächsten Frame wieder zurückgesetzt werden
+            }
         }
     }
 }

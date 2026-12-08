@@ -33,6 +33,19 @@ namespace CSDL {
         /// <seealso cref="CSDL.Hints.DisposeAll"/>
         public static event Action? OnQuit;
 
+        /// <summary>
+        ///     Raised after the wrapper successfully initialized subsystems, with the flags it asked for.
+        ///     Lets wrapper state that SDL drops on teardown (event watches, filters) be put back.
+        /// </summary>
+        internal static event Action<InitFlags>? SubSystemsInitialized;
+
+        /// <summary>
+        ///     Raised after the wrapper quit SDL or a subsystem, once SDL can no longer call back
+        ///     into anything it was tearing down. <see cref="OnQuit"/> runs too early for that:
+        ///     SDL_Quit still dispatches events (window destruction, device removal) to watches.
+        /// </summary>
+        internal static event Action? SubSystemsQuit;
+
         static Init() {
             _state = new Threads.InitState();
         }
@@ -93,6 +106,7 @@ namespace CSDL {
                 return;
             }
             SDL.QuitSubSystem(flags);
+            SubSystemsQuit?.Invoke();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Init.Quit"/>
@@ -116,6 +130,7 @@ namespace CSDL {
             finally {
                 HandleTable.Reset();
                 _state.SetFalse();
+                SubSystemsQuit?.Invoke();
             }
 
             if (callbackException != null) {
@@ -180,6 +195,8 @@ namespace CSDL {
             }
 
             _state.SetTrue();
+
+            SubSystemsInitialized?.Invoke(missing);
 
             if (firstInitThroughWrapper) {
                 OnInit?.Invoke();
