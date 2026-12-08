@@ -41,12 +41,12 @@ namespace CSDL.File {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.IOFromConstMem"/>
         public static IOStream FromConstMem(IntPtr mem, UIntPtr size) {
-            return new IOStream(SDL.IOFromConstMem(mem, size));
+            return new IOStream(SDL.IOFromConstMem(mem, size).ThrowIfInvalid());
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.IOFromDynamicMem"/>
         public static IOStream FromDynamicMem() {
-            return new IOStream(SDL.IOFromDynamicMem());
+            return new IOStream(SDL.IOFromDynamicMem().ThrowIfInvalid());
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Iostream.GetIOSize"/>

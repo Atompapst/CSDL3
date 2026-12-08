@@ -168,10 +168,11 @@ namespace CSDL.Video {
 
         /// <summary>
         ///     Lets go of everything CSDL attached to a window SDL is about to destroy: its hit-test
-        ///     delegate and the GPU devices that claimed it.
+        ///     delegate, its iOS animation callback and the GPU devices that claimed it.
         /// </summary>
         private static void Detach(nint window) {
             ClearHitTest(window);
+            CallbackRegistry.Unregister<iOSAnimationCallback, SDL_iOSAnimationCallbackNative>(Apple.AnimationCallbackIdFor(window));
             CSDL.GPU.GPUWindowClaims.ReleaseAll(window);
         }
 

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Zlib
 
 using System;
-using CSDL.Extensions;
 
 namespace CSDL.File {
     public readonly partial struct AsyncIO : INativeHandle, IEquatable<AsyncIO> {
@@ -33,13 +32,18 @@ namespace CSDL.File {
         public bool IsDefault => _id.IsDefault;
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Asyncio.CloseAsyncIO" />
-        /// <remarks>Waits for the close to finish. Use <see cref="Close" /> to receive the result in your own queue.</remarks>
+        /// <remarks>
+        ///     Requests the close without flushing and returns without waiting for it: SDL closes the
+        ///     file once every task already started on it has been collected from its queue. Use
+        ///     <see cref="Close" /> to flush or to receive the close result in your own queue.
+        /// </remarks>
         public void Dispose() {
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlAsyncIO> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
 
-            using AsyncIOQueue queue = new AsyncIOQueue();
-            SDL.CloseAsyncIO(handle, false, queue.Handle, IntPtr.Zero).LogIfFalse();
+            // A temporary queue would be destroyed while SDL may still hold the close request
+            // for it (deferred until outstanding tasks are collected); the reaper outlives it.
+            AsyncIOReaper.Close(handle);
         }
 
         public bool Equals(AsyncIO other) {

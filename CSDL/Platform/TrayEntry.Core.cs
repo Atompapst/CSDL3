@@ -16,6 +16,9 @@ namespace CSDL {
 
         internal HandleId<Opaque.SdlTrayEntry> TableId => _id;
 
+        /// <summary>Owner of this entry's submenu and of the entries in it.</summary>
+        internal OwnerId AsOwner => _id.AsOwner;
+
         internal NativePtr<Opaque.SdlTrayEntry> Handle => HandleTable.Resolve(_id);
 
         /// <inheritdoc cref="INativeHandle.NativePointer" />
@@ -32,8 +35,13 @@ namespace CSDL {
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlTrayEntry> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
 
-            CallbackRegistry.Unregister<TrayCallback, SDL_TrayCallbackNative>(CallbackIdFor(handle.Ptr));
-            SDL.RemoveTrayEntry(handle);
+            try {
+                // SDL frees the submenu with the entry; its entries' callbacks would stay pinned.
+                TrayMenu.ReleaseEntryCallbacks(SDL.GetTraySubmenu(handle));
+            } finally {
+                CallbackRegistry.Unregister<TrayCallback, SDL_TrayCallbackNative>(CallbackIdFor(handle.Ptr));
+                SDL.RemoveTrayEntry(handle);
+            }
         }
 
         public bool Equals(TrayEntry other) {

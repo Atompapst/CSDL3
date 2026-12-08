@@ -38,9 +38,14 @@ namespace CSDL {
             if (!ownsHandle || handle.IsNull) return;
 
             try {
-                SDL.DestroyTray(handle);
+                // SDL frees the whole menu tree with the tray; the entries' callbacks would stay pinned.
+                TrayMenu.ReleaseEntryCallbacks(SDL.GetTrayMenu(handle));
             } finally {
-                ReleaseClickCallbacks(handle.Ptr);
+                try {
+                    SDL.DestroyTray(handle);
+                } finally {
+                    ReleaseClickCallbacks(handle.Ptr);
+                }
             }
         }
 

@@ -79,15 +79,19 @@ namespace CSDL {
         /// <summary>
         /// Adds the specified TimeSpan to this DateTime.
         /// </summary>
+        /// <remarks>The result keeps this value's <see cref="UtcOffset"/>.</remarks>
         public DateTime Add(TimeSpan timeSpan) {
+            // ToTime gives the UTC instant (SDL subtracts the offset); shifting it back by the offset
+            // before converting as UTC yields this value's wall clock again, in the same offset.
             long ticks = ToTime().Ticks;
             ticks += timeSpan.Ticks * 100; // Convert 100ns ticks to Nanoseconds
+            ticks += UtcOffset * 1_000_000_000L;
 
             DateTime dt = default;
             if (!SDL.TimeToDateTime(new Time(ticks), ref dt, false).LogIfFalse()) {
                 return this;
             }
-            return new DateTime(dt);
+            return new DateTime(dt.Year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second, dt.Nanosecond, UtcOffset);
         }
 
         /// <summary>

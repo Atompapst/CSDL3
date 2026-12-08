@@ -54,12 +54,10 @@ namespace CSDL.File {
             if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlIOStream> handle, out bool ownsHandle)) return;
             if (!ownsHandle || handle.IsNull) return;
 
-            try {
-                SDL.CloseIO(handle).LogIfFalse();
-            } finally {
-                // A no-op for every stream that is not a custom one.
-                IOStreamInterface.Detach(CallbackIdFor(handle.Ptr));
-            }
+            // A custom stream's callbacks are dropped by its close callback, which SDL_CloseIO
+            // always calls. Detaching here, after SDL freed the stream, could hit a new custom
+            // stream another thread just opened at the same address.
+            SDL.CloseIO(handle).LogIfFalse();
         }
 
         public bool Equals(IOStream other) {

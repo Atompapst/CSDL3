@@ -68,8 +68,24 @@ namespace CSDL {
     public static partial class Assert {
         private static readonly Lock Sync = new Lock();
 
-        private static SDL_AssertionHandlerNative? _currentNativeAssertionHandler;
+        /// <summary>The managed handler and its userdata, swapped as one so a call never sees a mix.</summary>
+        private sealed record HandlerState(AssertionHandler Handler, object? Userdata);
 
+        /// <summary>The handler <see cref="Trampoline"/> forwards to, or <see langword="null"/>.</summary>
+        private static HandlerState? _handler;
+
+        /// <summary>
+        ///     The only native handler this class ever installs, rooted for the life of the process.
+        /// </summary>
+        /// <remarks>
+        ///     SDL swaps its handler without a lock, so an assertion on another thread may still be
+        ///     inside the previous one. Installing one permanent trampoline and only swapping the
+        ///     managed state it reads means nothing is ever freed under such a call: it simply keeps
+        ///     the handler and userdata it already picked up.
+        /// </remarks>
+        private static readonly SDL_AssertionHandlerNative Trampoline = InvokeHandler;
+
+        private static readonly IntPtr TrampolinePtr = Marshal.GetFunctionPointerForDelegate(Trampoline);
         /*
          * SDL's C assertion macros use a static SDL_AssertData per assertion site.
          * We must do something similar in C#, because SDL keeps pointers to these
@@ -104,41 +120,49 @@ namespace CSDL {
         /// <inheritdoc cref="CSDL.Internal.Docs.Assert.SetAssertionHandler"/>
         public static void SetHandler(AssertionHandler handler, object? userdata = null) {
             lock (Sync) {
-                CallbackRegistry.UnregisterSingle<AssertionHandler, SDL_AssertionHandlerNative>();
-
                 if (handler == null) {
                     SDL.SetAssertionHandler(null, IntPtr.Zero);
-                    _currentNativeAssertionHandler = null;
+                    Volatile.Write(ref _handler, null);
                     return;
                 }
 
-                _currentNativeAssertionHandler = AssertionHandlerWrapper.Create(handler);
+                // State first, then SDL: the trampoline must never run without a handler to call.
+                Volatile.Write(ref _handler, new HandlerState(handler, userdata));
+                SDL.SetAssertionHandler(Trampoline, IntPtr.Zero);
+            }
+        }
 
-                (IntPtr functionPtr, IntPtr userdataPtr) reg = CallbackRegistry.RegisterSingle(handler, _currentNativeAssertionHandler, userdata);
-                SDL.SetAssertionHandler(_currentNativeAssertionHandler, reg.userdataPtr);
+        private static unsafe AssertState InvokeHandler(nint dataPtr, nint userdataPtr) {
+            try {
+                HandlerState? state = Volatile.Read(ref _handler);
+                if (state == null) {
+                    // Only a call that raced a switch back to SDL's handler gets here.
+                    return SDL.GetDefaultAssertionHandler()(dataPtr, IntPtr.Zero);
+                }
+
+                ref AssertData data = ref System.Runtime.CompilerServices.Unsafe.AsRef<AssertData>((void*)dataPtr);
+                return state.Handler(in data, state.Userdata);
+            } catch (Exception ex) {
+                Log.Error(ex, "Managed callback threw an exception.");
+                return AssertState.Abort;
             }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Assert.GetAssertionHandler"/>
         public static AssertionHandler? GetHandler(out object? userdata) {
             lock (Sync) {
-                SDL_AssertionHandlerNative nativeHandler = SDL.GetAssertionHandler(out IntPtr userdataPtr);
+                SDL_AssertionHandlerNative? nativeHandler = SDL.GetAssertionHandler(out IntPtr _);
+                HandlerState? state = Volatile.Read(ref _handler);
 
-                // Check if we have a registered managed handler
-                if (CallbackRegistry.TryGet<AssertionHandler, SDL_AssertionHandlerNative>(
-                        out AssertionHandler? publicHandler,
-                        out SDL_AssertionHandlerNative? registeredNative,
-                        out object? registeredUserdata)) {
-
-                    // Verify the native handler matches what SDL reports
-                    if (nativeHandler != null) {
-                        userdata = registeredUserdata;
-                        return publicHandler;
-                    }
+                // Only report the managed handler while SDL actually points at the trampoline.
+                if (state != null && nativeHandler != null
+                    && Marshal.GetFunctionPointerForDelegate(nativeHandler) == TrampolinePtr) {
+                    userdata = state.Userdata;
+                    return state.Handler;
                 }
 
-                // No managed handler registered
-                userdata = userdataPtr != IntPtr.Zero ? CallbackRegistry.GetUserdata(userdataPtr) : null;
+                // SDL's default handler, or one installed natively: its userdata is not ours to read.
+                userdata = null;
                 return null;
             }
         }
@@ -148,10 +172,8 @@ namespace CSDL {
         /// </summary>
         public static void UseDefaultHandler() {
             lock (Sync) {
-                CallbackRegistry.UnregisterSingle<AssertionHandler, SDL_AssertionHandlerNative>();
-
-                _currentNativeAssertionHandler = SDL.GetDefaultAssertionHandler();
-                SDL.SetAssertionHandler(_currentNativeAssertionHandler, IntPtr.Zero);
+                SDL.SetAssertionHandler(SDL.GetDefaultAssertionHandler(), IntPtr.Zero);
+                Volatile.Write(ref _handler, null);
             }
         }
 

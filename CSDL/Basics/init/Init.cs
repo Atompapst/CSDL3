@@ -46,8 +46,24 @@ namespace CSDL {
         /// </summary>
         internal static event Action? SubSystemsQuit;
 
+        private const string MainThreadCallbackPrefix = "MainThread:";
+
         static Init() {
             _state = new Threads.InitState();
+            SubSystemsQuit += ReleaseCanceledMainThreadCallbacks;
+        }
+
+        /// <summary>
+        ///     SDL_QuitEvents cancels every main-thread callback still queued without calling it, so
+        ///     the registration a <c>waitComplete: false</c> call left behind would never be freed.
+        ///     (A waiting caller sees the failure and drops its own.)
+        /// </summary>
+        private static void ReleaseCanceledMainThreadCallbacks() {
+            if ((SDL.WasInit(InitFlags.Events) & InitFlags.Events) != 0) {
+                return;
+            }
+
+            CallbackRegistry.UnregisterByPrefix<MainThreadCallback, SDL_MainThreadCallbackNative>(MainThreadCallbackPrefix);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Init.IsMainThread"/>
@@ -67,7 +83,7 @@ namespace CSDL {
         public static void RunOnMainThread(MainThreadCallback callback, object userdata, bool waitComplete) {
             ArgumentNullException.ThrowIfNull(callback);
 
-            string id = $"MainThread:{Guid.NewGuid()}";
+            string id = MainThreadCallbackPrefix + Guid.NewGuid();
             SDL_MainThreadCallbackNative callbackWrapper = MainThreadCallbackWrapper.Create(callback);
             SDL_MainThreadCallbackNative cb = userDataPtr => {
                 try {
@@ -125,6 +141,8 @@ namespace CSDL {
                     callbackException = ex;
                 }
                 HandleTable.ReportLeaks();
+                // Before SDL_Quit: it unloads the async IO backend the reaper queue lives on.
+                File.AsyncIOReaper.Shutdown();
                 SDL.Quit();
             }
             finally {

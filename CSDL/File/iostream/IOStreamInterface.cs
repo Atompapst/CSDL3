@@ -48,7 +48,23 @@ namespace CSDL.File {
             public required FlushDelegate Flush { get; init; }
             public required CloseDelegate Close { get; init; }
             public object? UserData { get; init; }
+
+            /// <summary>
+            ///     The id the six registrations currently live under - the Guid from
+            ///     <see cref="Attach"/>, then the stream's own after <see cref="Rehome"/>.
+            /// </summary>
+            public required string Id { get; set; }
         }
+
+        // One instance each, rooted for the life of the process. The registry entries pin these too,
+        // but CloseTrampoline drops its own registration while SDL is still inside the call, and a
+        // delegate that only the registry kept alive could be collected under the returning thunk.
+        private static readonly SizeDelegateNative SizeNative = SizeTrampoline;
+        private static readonly SeekDelegateNative SeekNative = SeekTrampoline;
+        private static readonly ReadDelegateNative ReadNative = ReadTrampoline;
+        private static readonly WriteDelegateNative WriteNative = WriteTrampoline;
+        private static readonly FlushDelegateNative FlushNative = FlushTrampoline;
+        private static readonly CloseDelegateNative CloseNative = CloseTrampoline;
 
         private static long SizeTrampoline(nint userdata) {
             try {
@@ -103,13 +119,27 @@ namespace CSDL.File {
             }
         }
 
+        /// <remarks>
+        ///     SDL calls this exactly once, from SDL_CloseIO, and frees the stream right after - also
+        ///     when the stream was handed to an SDL function with <c>closeio</c> set, where
+        ///     <see cref="IOStream.Dispose"/> never runs. So the registrations are dropped here.
+        /// </remarks>
         private static CBool CloseTrampoline(nint userdata) {
+            Callbacks? cb = null;
             try {
-                Callbacks cb = (Callbacks)CallbackRegistry.GetUserdata(userdata)!;
+                cb = (Callbacks)CallbackRegistry.GetUserdata(userdata)!;
                 return cb.Close(cb.UserData);
             } catch {
                 SetCallbackError();
                 return false;
+            } finally {
+                if (cb != null) {
+                    try {
+                        Detach(cb.Id);
+                    } catch {
+                        // Never let cleanup escape into native code.
+                    }
+                }
             }
         }
 
@@ -146,17 +176,18 @@ namespace CSDL.File {
             string id = Guid.NewGuid().ToString("N");
             Callbacks callbacks = new Callbacks {
                 Size = size, Seek = seek, Read = read, Write = write, Flush = flush, Close = close, UserData = userData,
+                Id = id,
             };
 
             // Only the first registration actually allocates a GCHandle (Register's userdata param is
             // null for the rest) - SDL only ever hands back the one pointer this call returns, so a
             // separate handle per operation would just be four wasted allocations that are never used.
-            (IntPtr sizePtr, IntPtr sharedUserdataPtr) = CallbackRegistry.Register<SizeDelegate, SizeDelegateNative>(id + ":size", size, SizeTrampoline, callbacks);
-            (IntPtr seekPtr, _) = CallbackRegistry.Register<SeekDelegate, SeekDelegateNative>(id + ":seek", seek, SeekTrampoline);
-            (IntPtr readPtr, _) = CallbackRegistry.Register<ReadDelegate, ReadDelegateNative>(id + ":read", read, ReadTrampoline);
-            (IntPtr writePtr, _) = CallbackRegistry.Register<WriteDelegate, WriteDelegateNative>(id + ":write", write, WriteTrampoline);
-            (IntPtr flushPtr, _) = CallbackRegistry.Register<FlushDelegate, FlushDelegateNative>(id + ":flush", flush, FlushTrampoline);
-            (IntPtr closePtr, _) = CallbackRegistry.Register<CloseDelegate, CloseDelegateNative>(id + ":close", close, CloseTrampoline);
+            (IntPtr sizePtr, IntPtr sharedUserdataPtr) = CallbackRegistry.Register<SizeDelegate, SizeDelegateNative>(id + ":size", size, SizeNative, callbacks);
+            (IntPtr seekPtr, _) = CallbackRegistry.Register<SeekDelegate, SeekDelegateNative>(id + ":seek", seek, SeekNative);
+            (IntPtr readPtr, _) = CallbackRegistry.Register<ReadDelegate, ReadDelegateNative>(id + ":read", read, ReadNative);
+            (IntPtr writePtr, _) = CallbackRegistry.Register<WriteDelegate, WriteDelegateNative>(id + ":write", write, WriteNative);
+            (IntPtr flushPtr, _) = CallbackRegistry.Register<FlushDelegate, FlushDelegateNative>(id + ":flush", flush, FlushNative);
+            (IntPtr closePtr, _) = CallbackRegistry.Register<CloseDelegate, CloseDelegateNative>(id + ":close", close, CloseNative);
 
             Size = sizePtr;
             Seek = seekPtr;
@@ -176,16 +207,35 @@ namespace CSDL.File {
         ///     The ids have to exist before <c>SDL_OpenIO</c> runs, because the function pointers they
         ///     produce go into the interface struct that call reads. Renaming them onto the stream's own
         ///     pointer afterwards is what lets <see cref="IOStream"/> be a value type: it finds its
-        ///     callbacks by its pointer instead of carrying a Guid in a field. Renaming a slot that was
-        ///     never registered is a no-op.
+        ///     callbacks by its pointer instead of carrying a Guid in a field.
+        ///     Anything still registered under <paramref name="newId"/> belongs to a stream that used
+        ///     to live at the same address and is gone (SDL freed it), so it is dropped first.
         /// </remarks>
         internal static void Rehome(string oldId, string newId) {
-            CallbackRegistry.UpdateId<SizeDelegate, SizeDelegateNative>(oldId + ":size", newId + ":size");
-            CallbackRegistry.UpdateId<SeekDelegate, SeekDelegateNative>(oldId + ":seek", newId + ":seek");
-            CallbackRegistry.UpdateId<ReadDelegate, ReadDelegateNative>(oldId + ":read", newId + ":read");
-            CallbackRegistry.UpdateId<WriteDelegate, WriteDelegateNative>(oldId + ":write", newId + ":write");
-            CallbackRegistry.UpdateId<FlushDelegate, FlushDelegateNative>(oldId + ":flush", newId + ":flush");
-            CallbackRegistry.UpdateId<CloseDelegate, CloseDelegateNative>(oldId + ":close", newId + ":close");
+            Callbacks? callbacks = CallbackRegistry.TryGetUserdata<SizeDelegate, SizeDelegateNative>(oldId + ":size", out object? userdata)
+                ? userdata as Callbacks
+                : null;
+
+            Detach(newId);
+            bool moved = Move<SizeDelegate, SizeDelegateNative>(oldId + ":size", newId + ":size");
+            moved &= Move<SeekDelegate, SeekDelegateNative>(oldId + ":seek", newId + ":seek");
+            moved &= Move<ReadDelegate, ReadDelegateNative>(oldId + ":read", newId + ":read");
+            moved &= Move<WriteDelegate, WriteDelegateNative>(oldId + ":write", newId + ":write");
+            moved &= Move<FlushDelegate, FlushDelegateNative>(oldId + ":flush", newId + ":flush");
+            moved &= Move<CloseDelegate, CloseDelegateNative>(oldId + ":close", newId + ":close");
+
+            if (callbacks != null) {
+                callbacks.Id = newId;
+            }
+
+            if (!moved || callbacks == null) {
+                Log.Error($"Custom IO stream callbacks could not be moved from '{oldId}' to '{newId}'.");
+            }
+        }
+
+        private static bool Move<TPublic, TNative>(string oldId, string newId)
+            where TPublic : Delegate where TNative : Delegate {
+            return CallbackRegistry.UpdateId<TPublic, TNative>(oldId, newId);
         }
 
         internal static void Detach(string id) {
