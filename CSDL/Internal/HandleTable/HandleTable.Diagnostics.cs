@@ -44,6 +44,24 @@ namespace CSDL {
             return total;
         }
 
+        /// <summary>Live handles per type name; owned and borrowed alike.</summary>
+        internal static Dictionary<string, int> LiveByType(out int total) {
+            Dictionary<string, int> live = new Dictionary<string, int>();
+            total = 0;
+
+            lock (Gate) {
+                for (int slot = 0; slot < _slotsUsed; slot++) {
+                    ref Slot entry = ref SegmentOf(slot)[slot & SegmentMask];
+                    if (entry.Pointer == 0) continue;
+                    string name = TypeNames[entry.TypeTag];
+                    live[name] = live.TryGetValue(name, out int seen) ? seen + 1 : 1;
+                    total++;
+                }
+            }
+
+            return live;
+        }
+
         /// <summary>The number of slots ever handed out, for tests that assert the table is not growing.</summary>
         internal static int SlotsUsed {
             get {
