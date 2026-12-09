@@ -59,7 +59,7 @@
     </ItemGroup>
 
 
-    <Target Name="ExpandInheritDoc" AfterTargets="CoreCompile" Condition="'$(GenerateDocumentationFile)' == 'true'">
+    <Target Name="ExpandInheritDoc" AfterTargets="CoreCompile" Condition="'$(GenerateDocumentationFile)' == 'true' And '$(Configuration)' == 'Release'">
         <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../tools/ExpandInheritDoc/ExpandInheritDoc.csproj&quot; --no-restore -- &quot;$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(DocumentationFile)'))&quot;" />
     </Target>
 
