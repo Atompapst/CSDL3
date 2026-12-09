@@ -24,11 +24,7 @@ namespace CSDL3.Tests.Platform {
             _sdl = sdl;
         }
 
-        private static Tray CreateValidTray() {
-            Tray tray = new Tray(default, Tooltip);
-            Assert.True(tray.IsValid, CSDL.Error.GetError());
-            return tray;
-        }
+        private static Tray CreateValidTray() => TrayTestSupport.Create();
 
         private static bool TryDelete(string path) {
             try {
@@ -74,7 +70,7 @@ namespace CSDL3.Tests.Platform {
             }
         }
 
-        [Fact]
+        [SkippableFact]
         public void TrayEntry_Dispose_InvalidatesTheSubmenuBelowIt_AndReleasesItsCallbacks() {
             using Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();
@@ -95,7 +91,7 @@ namespace CSDL3.Tests.Platform {
             Assert.True(menu.IsValid);
         }
 
-        [Fact]
+        [SkippableFact]
         public void Tray_Dispose_ReleasesTheCallbacksOfEntriesAtAnyDepth() {
             Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();

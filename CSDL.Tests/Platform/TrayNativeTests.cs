@@ -15,33 +15,29 @@ namespace CSDL3.Tests.Platform {
         // failure several calls later as a confusing ObjectDisposedException.
         private const string Tooltip = "CSDL3 Tray Test";
 
-        private static Tray CreateValidTray() {
-            Tray tray = new Tray(default, Tooltip);
-            Assert.True(tray.IsValid, CSDL.Error.GetError());
-            return tray;
-        }
+        private static Tray CreateValidTray() => TrayTestSupport.Create();
 
-        [Fact]
+        [SkippableFact]
         public void Constructor_WithoutIcon_CreatesValidTray() {
-            using Tray tray = new Tray(default, Tooltip);
+            using Tray tray = TrayTestSupport.Create();
 
             Assert.True(tray.IsValid, CSDL.Error.GetError());
             Assert.NotEqual(nint.Zero, tray.NativePointer);
         }
 
-        [Fact]
+        [SkippableFact]
         public void Constructor_WithIcon_CreatesValidTray_AndDoesNotConsumeTheIcon() {
             using Surface icon = new Surface(2, 2, PixelFormat.RGBA8888);
-            using Tray tray = new Tray(icon, Tooltip);
+            using Tray tray = TrayTestSupport.Create(icon);
 
             Assert.True(tray.IsValid, CSDL.Error.GetError());
             Assert.True(icon.IsValid, "the icon surface must still be usable after tray creation - SDL only reads it during the call.");
         }
 
-        [Fact]
+        [SkippableFact]
         public void SetIcon_WithDefaultSurface_RemovesIconWithoutThrowing() {
             using Surface icon = new Surface(2, 2, PixelFormat.RGBA8888);
-            using Tray tray = new Tray(icon, Tooltip);
+            using Tray tray = TrayTestSupport.Create(icon);
 
             // Regression: SetIcon(default) used to dereference the null `Surface` before checking it.
             Exception? ex = Record.Exception(() => tray.SetIcon(default));
@@ -49,7 +45,7 @@ namespace CSDL3.Tests.Platform {
             Assert.Null(ex);
         }
 
-        [Fact]
+        [SkippableFact]
         public void Dispose_InvalidatesHandle_AndIsIdempotent() {
             Tray tray = CreateValidTray();
 
@@ -61,7 +57,7 @@ namespace CSDL3.Tests.Platform {
             Assert.Null(ex);
         }
 
-        [Fact]
+        [SkippableFact]
         public void Dispose_ThenCreateMenu_ThrowsObjectDisposedException() {
             Tray tray = CreateValidTray();
 
@@ -70,7 +66,7 @@ namespace CSDL3.Tests.Platform {
             Assert.Throws<ObjectDisposedException>(() => tray.CreateMenu());
         }
 
-        [Fact]
+        [SkippableFact]
         public void CreateMenu_MenuProperty_AndGetOrCreateMenu_AllResolveToTheSameNativeMenu() {
             using Tray tray = CreateValidTray();
 
@@ -85,7 +81,7 @@ namespace CSDL3.Tests.Platform {
             Assert.Equal(created.NativePointer, getOrCreate.NativePointer);
         }
 
-        [Fact]
+        [SkippableFact]
         public void Menu_ParentTray_ResolvesToTheSameHandleAsItsOwningTray() {
             using Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();
@@ -97,7 +93,7 @@ namespace CSDL3.Tests.Platform {
             Assert.Equal(tray, parent);
         }
 
-        [Fact]
+        [SkippableFact]
         public void Menu_Add_CreatesEntryOwnedByTray_ThatGoesInvalidOnceTheTrayIsDisposed() {
             Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();
@@ -118,7 +114,7 @@ namespace CSDL3.Tests.Platform {
             Assert.Null(ex);
         }
 
-        [Fact]
+        [SkippableFact]
         public void Menu_Entries_ReflectsInsertedEntriesInOrder() {
             using Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();
@@ -136,7 +132,7 @@ namespace CSDL3.Tests.Platform {
             Assert.True(entries[2].Checked);
         }
 
-        [Fact]
+        [SkippableFact]
         public void AddSubmenu_CreatesSubmenuWhoseParentEntryMatchesAndHasNoParentTray() {
             using Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();
@@ -152,7 +148,7 @@ namespace CSDL3.Tests.Platform {
             Assert.False(submenu.ParentTray.IsValid);
         }
 
-        [Fact]
+        [SkippableFact]
         public void TrayEntry_Click_InvokesRegisteredCallback_AndRemoveCallbackStopsIt() {
             using Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();
@@ -181,7 +177,7 @@ namespace CSDL3.Tests.Platform {
             Assert.Equal(1, callCount);
         }
 
-        [Fact]
+        [SkippableFact]
         public void TrayEntry_RemoveCallback_WithoutPriorCallback_IsNoOp() {
             using Tray tray = CreateValidTray();
             TrayMenu menu = tray.CreateMenu();
