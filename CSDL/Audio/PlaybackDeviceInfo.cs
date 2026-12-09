@@ -43,7 +43,14 @@ namespace CSDL.Audio {
                 Error.Throw(nameof(SDL.OpenAudioDevice));
             }
 
-            AudioStream stream = new AudioStream(desiredSpec, desiredSpec);
+            AudioStream stream;
+            try {
+                stream = new AudioStream(desiredSpec, desiredSpec);
+            }
+            catch {
+                SDL.CloseAudioDevice(logicalId); // nothing else would close the device just opened
+                throw;
+            }
             if (!SDL.BindAudioStream(logicalId, stream.Handle)) {
                 stream.Dispose();
                 SDL.CloseAudioDevice(logicalId);

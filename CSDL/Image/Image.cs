@@ -38,37 +38,37 @@ namespace CSDL.Image {
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadTexture"/>
         public static Texture Load(Renderer renderer, string path) {
             NativePtr<TextureData> texture = SDL.LoadTexture(renderer.Handle, path).ThrowIfInvalid();
-            return new Texture(texture, true);
+            return new Texture(texture, HandleKind.Owned, renderer.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadTexture_IO"/>
         public static Texture Load(Renderer renderer, IOStream src, bool closeAfter = false) {
             NativePtr<TextureData> texture = CompleteStreamLoad(src, closeAfter, SDL.LoadTexture_IO(renderer.Handle, src.Handle, closeAfter));
-            return new Texture(texture, true);
+            return new Texture(texture, HandleKind.Owned, renderer.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadTextureTyped_IO"/>
         public static Texture Load(Renderer renderer, IOStream src, ImageType type, bool closeAfter = false) {
             NativePtr<TextureData> texture = CompleteStreamLoad(src, closeAfter, SDL.LoadTextureTyped_IO(renderer.Handle, src.Handle, closeAfter, type.ToString()));
-            return new Texture(texture, true);
+            return new Texture(texture, HandleKind.Owned, renderer.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadGPUTexture"/>
         public static GPUTexture Load(GPUDevice device, GPUCopyPass copyPass, string path) {
             NativePtr<Opaque.SdlGPUTexture> texture = SDL.LoadGPUTexture(device.Handle, copyPass.Handle, path, out int width, out int height).ThrowIfInvalid();
-            return new GPUTexture(texture, (uint)width, (uint)height, device, true);
+            return new GPUTexture(device, texture, (uint)width, (uint)height);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadGPUTexture_IO"/>
         public static GPUTexture Load(GPUDevice device, GPUCopyPass copyPass, IOStream src, bool closeAfter = false) {
             NativePtr<Opaque.SdlGPUTexture> texture = CompleteStreamLoad(src, closeAfter, SDL.LoadGPUTexture_IO(device.Handle, copyPass.Handle, src.Handle, closeAfter, out int width, out int height));
-            return new GPUTexture(texture, (uint)width, (uint)height, device, true);
+            return new GPUTexture(device, texture, (uint)width, (uint)height);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadGPUTextureTyped_IO"/>
         public static GPUTexture Load(GPUDevice device, GPUCopyPass copyPass, IOStream src, ImageType type, bool closeAfter = false) {
             NativePtr<Opaque.SdlGPUTexture> texture = CompleteStreamLoad(src, closeAfter, SDL.LoadGPUTextureTyped_IO(device.Handle, copyPass.Handle, src.Handle, closeAfter, type.ToString(), out int width, out int height));
-            return new GPUTexture(texture, (uint)width, (uint)height, device, true);
+            return new GPUTexture(device, texture, (uint)width, (uint)height);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.GetClipboardImage"/>
@@ -252,7 +252,7 @@ namespace CSDL.Image {
         // SDL closes a stream passed with closeio=true, so prevent IOStream.Dispose from closing it again.
         private static bool CompleteStreamSave(IOStream destination, bool closeAfter, CBool result) {
             if (closeAfter) {
-                destination.Handle = NativePtr<Opaque.SdlIOStream>.Zero;
+                destination.Invalidate();
             }
 
             return result.LogIfFalse();

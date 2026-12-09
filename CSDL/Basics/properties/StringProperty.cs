@@ -6,7 +6,12 @@ namespace CSDL.Properties {
     public readonly struct StringProperty(uint handle, string name) {
         /// <inheritdoc cref="CSDL.Internal.Docs.Properties.GetStringProperty"/>
         public string? Get(string? defaultValue = null) {
-            return SDL.GetStringProperty(handle, name, defaultValue).ToUtf8String();
+            bool locked = SDL.LockProperties(handle);
+            try {
+                return SDL.GetStringProperty(handle, name, null).ToUtf8String() ?? defaultValue;
+            } finally {
+                if (locked) SDL.UnlockProperties(handle);
+            }
         }
         /// <inheritdoc cref="CSDL.Internal.Docs.Properties.SetStringProperty"/>
         public bool Set(string value) {

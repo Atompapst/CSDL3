@@ -3,7 +3,7 @@
 
 
 namespace CSDL.File {
-    public partial class IOStream {
+    public readonly partial struct IOStream {
         private static string ModeToString(IOStreamMode mode) {
             string baseMode;
             if (mode.HasFlag(IOStreamMode.Read))

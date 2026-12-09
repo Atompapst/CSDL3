@@ -31,10 +31,16 @@ namespace CSDL {
         private static readonly EventFilter _applicationEventWatch = HandleApplicationEventWatch;
         private static readonly SDL_EventFilterNative _nativeApplicationEventWatch = EventFilterWrapper.Create(_applicationEventWatch);
 
+        private const string FilterIdPrefix = "EventFilter:";
+        private const string WatchIdPrefix = "EventWatch:";
+        private static readonly object FilterLock = new object();
+        private static string? _filterId;
+
         static Events() {
             Init.InitSubSystem(InitFlags.Events);
-            SDL.AddEventWatch(_nativeApplicationEventWatch, IntPtr.Zero).ThrowIfFalse(nameof(SDL.AddEventWatch));
-
+            InstallApplicationEventWatch().ThrowIfFalse(nameof(SDL.AddEventWatch));
+            Init.SubSystemsInitialized += OnSubSystemsInitialized;
+            Init.SubSystemsQuit += OnSubSystemsQuit;
 
             foreach (string typeName in Enum.GetNames<EventType>()) {
                 if (typeName == nameof(EventType.EnumPadding) ||
@@ -44,11 +50,52 @@ namespace CSDL {
                 EventTypes.Add(type, new EnabledEvents(type));
             }
 
-            Init.OnQuit += () => {
-                if (!_logBuffer.IsNull) {
-                    Memory.Free(_logBuffer);
-                }
-            };
+            Init.OnQuit += ReleaseLogBuffer;
+        }
+
+        private static void ReleaseLogBuffer() {
+            if (!_logBuffer.IsNull) {
+                Memory.Free(_logBuffer);
+                _logBuffer = NativePtr<byte>.Zero;
+            }
+        }
+
+        /// <summary>
+        ///     (Re-)adds the watch that delivers the application lifecycle events. SDL never queues
+        ///     those (<c>SDL_SendAppEvent</c> only calls the watchers), and it drops every watch when
+        ///     the events subsystem shuts down, so the watch has to be put back after each re-init.
+        ///     Removing first keeps it from being added twice.
+        /// </summary>
+        private static CBool InstallApplicationEventWatch() {
+            SDL.RemoveEventWatch(_nativeApplicationEventWatch, IntPtr.Zero);
+            return SDL.AddEventWatch(_nativeApplicationEventWatch, IntPtr.Zero);
+        }
+
+        private static void OnSubSystemsInitialized(InitFlags _) {
+            if (Init.WasInit(InitFlags.Events) == 0) {
+                return;
+            }
+            InstallApplicationEventWatch().LogIfFalse(nameof(SDL.AddEventWatch));
+        }
+
+        /// <summary>
+        ///     Once the events subsystem is gone, SDL has dropped the event filter and every watch
+        ///     (<c>SDL_QuitEventWatchList</c>) and will not call them again, so their registrations
+        ///     are released here rather than leaked. Like in SDL, they do not come back on re-init.
+        /// </summary>
+        private static void OnSubSystemsQuit() {
+            if (Init.WasInit(InitFlags.Events) != 0) {
+                return;
+            }
+            ReleaseDroppedCallbacks();
+        }
+
+        private static void ReleaseDroppedCallbacks() {
+            lock (FilterLock) {
+                _filterId = null;
+                CallbackRegistry.UnregisterByPrefix<EventFilter, SDL_EventFilterNative>(FilterIdPrefix);
+                CallbackRegistry.UnregisterByPrefix<EventFilter, SDL_EventFilterNative>(WatchIdPrefix);
+            }
         }
 
         public static IApplicationEvents Common => _common.Value;
@@ -172,6 +219,10 @@ namespace CSDL {
 
         private static void Dispatch(Event se) {
             _currentEventType = (EventType)se.Type;
+            if (LogEvents && _logBuffer.IsNull) {
+                // Released on Init.Quit; logging stays enabled across Quit -> Init.
+                _logBuffer = Memory.CallocArray<byte>(_logBufferLength);
+            }
             if (LogEvents && !_logBuffer.IsNull) {
                 int result = SDL.GetEventDescription(in se, _logBuffer, _logBufferLength);
                 if (result > 0) {
@@ -189,7 +240,7 @@ namespace CSDL {
                 case EventType.DidEnterBackground:
                 case EventType.WillEnterForeground:
                 case EventType.DidEnterForeground:
-                    _common.Value.Handle(@event.Common);
+                    _common.Value.HandleFromWatch(@event.Common);
                     break;
             }
 
@@ -240,16 +291,37 @@ namespace CSDL {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.SetEventFilter"/> 
         public static void SetEventFilter(EventFilter filter, object? userdata = null) {
+            ArgumentNullException.ThrowIfNull(filter);
             SDL_EventFilterNative native = EventFilterWrapper.Create(filter);
-            (IntPtr _, IntPtr userdataPtr) entry = CallbackRegistry.RegisterSingle(filter, native, userdata);
-            SDL.SetEventFilter(native, entry.userdataPtr);
+            string id = $"{FilterIdPrefix}{Guid.NewGuid()}";
+            (IntPtr _, IntPtr userdataPtr) entry = CallbackRegistry.Register(id, filter, native, userdata);
+
+            lock (FilterLock) {
+                // SDL swaps the filter under SDL_event_lock, the same lock it holds while calling
+                // the filter, so once this returns the previous one is neither running nor
+                // reachable any more. Releasing it before the swap would free its userdata (and
+                // let its delegate be collected) while another thread could still be inside it.
+                SDL.SetEventFilter(native, entry.userdataPtr);
+                string? previous = _filterId;
+                _filterId = id;
+                if (previous != null) {
+                    CallbackRegistry.Unregister<EventFilter, SDL_EventFilterNative>(previous);
+                }
+            }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.GetEventFilter"/>
         public static bool GetFilter(out EventFilter? filter, out object? userdata) {
-            bool hasFilter = SDL.GetEventFilter(out SDL_EventFilterNative nativeFilter, out IntPtr userdataPtr);
-            if (hasFilter && CallbackRegistry.TryGet<EventFilter, SDL_EventFilterNative>(out filter, out _, out userdata)) {
-                return true;
+            bool hasFilter = SDL.GetEventFilter(out SDL_EventFilterNative _, out IntPtr userdataPtr);
+            lock (FilterLock) {
+                string? id = _filterId;
+                if (hasFilter && id != null &&
+                    CallbackRegistry.TryGetUserdataPtr<EventFilter, SDL_EventFilterNative>(id, out IntPtr ours) &&
+                    ours == userdataPtr &&
+                    CallbackRegistry.TryGetPublic<EventFilter, SDL_EventFilterNative>(id, out filter)) {
+                    CallbackRegistry.TryGetUserdata<EventFilter, SDL_EventFilterNative>(id, out userdata);
+                    return true;
+                }
             }
             filter = null;
             userdata = null;
@@ -259,7 +331,7 @@ namespace CSDL {
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.AddEventWatch"/> 
         public static void AddWatch(EventFilter filter, object? userdata = null) {
             SDL_EventFilterNative native = EventFilterWrapper.Create(filter);
-            string id = $"EventWatch:{Guid.NewGuid()}";
+            string id = $"{WatchIdPrefix}{Guid.NewGuid()}";
             (IntPtr _, IntPtr userdataPtr) entry = CallbackRegistry.Register(id, filter, native, userdata);
 
             CBool ok = SDL.AddEventWatch(native, entry.userdataPtr);
@@ -292,14 +364,21 @@ namespace CSDL {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.RegisterEvents"/> 
+        /// <returns>The first of the reserved event types, or 0 if <paramref name="numevents"/> is not positive or the user event range is used up.</returns>
         public static uint Register(int numevents) {
-            return SDL.RegisterEvents(numevents);
+            uint first = SDL.RegisterEvents(numevents);
+            if (first == 0) {
+                // SDL_RegisterEvents does not set an error, and 0 is SDL_EVENT_FIRST, not a user
+                // event type: pushing events with it would go nowhere, so make the failure visible.
+                Log.Error($"{nameof(SDL.RegisterEvents)}({numevents}) failed: no user event types left or count not positive.");
+            }
+            return first;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.GetWindowFromEvent"/> 
-        public static Video.Window? GetWindowFromEvent(in Event @event) {
-            NativePtr<Opaque.SdlWindow> ptr = new NativePtr<Opaque.SdlWindow>(SDL.GetWindowFromEvent(in @event));
-            return ptr.IsNull ? null : new Video.Window(ptr);
+        /// <returns>The window the event came from, or <see langword="default"/> if it came from none.</returns>
+        public static Video.Window GetWindowFromEvent(in Event @event) {
+            return new Video.Window(new NativePtr<Opaque.SdlWindow>(SDL.GetWindowFromEvent(in @event)));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Events.GetEventDescription"/>

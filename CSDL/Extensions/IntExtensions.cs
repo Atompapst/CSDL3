@@ -2,11 +2,11 @@
 namespace CSDL.Extensions {
     public static class IntExtensions {
         /// <summary>
-        ///     Throws via <see cref="Error.ThrowIfError"/> if the value is the SDL failure is equal to check.
+        ///     Throws via <see cref="Error.Throw"/> if the value is the SDL failure is equal to check.
         /// </summary>
         internal static int ThrowIfInvalid(this int value, int check, [CallerArgumentExpression(nameof(value))] string? operation = null) {
             if (value == check) {
-                Error.ThrowIfError(operation ?? "SDL operation");
+                Error.Throw(operation ?? "SDL operation");
             }
 
             return value;

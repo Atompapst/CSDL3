@@ -12,6 +12,12 @@
         <OutputType>library</OutputType>
     </PropertyGroup>
 
+    <!-- The handle table is internal by design, but its slot accounting is exactly what the
+         lifetime tests have to assert on: that slots come back, that a leak is counted once. -->
+    <ItemGroup>
+        <InternalsVisibleTo Include="CSDL.Tests" />
+    </ItemGroup>
+
     <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
         <DefineConstants>$(DefineConstants);ASSERT_LEVEL_1_OR_GREATER;ASSERT_LEVEL_2_OR_GREATER</DefineConstants>
     </PropertyGroup>
@@ -53,7 +59,7 @@
     </ItemGroup>
 
 
-    <Target Name="ExpandInheritDoc" AfterTargets="CoreCompile" Condition="'$(GenerateDocumentationFile)' == 'true'">
+    <Target Name="ExpandInheritDoc" AfterTargets="CoreCompile" Condition="'$(GenerateDocumentationFile)' == 'true' And '$(Configuration)' == 'Release'">
         <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../tools/ExpandInheritDoc/ExpandInheritDoc.csproj&quot; --no-restore -- &quot;$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(DocumentationFile)'))&quot;" />
     </Target>
 

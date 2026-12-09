@@ -39,7 +39,7 @@ namespace CSDL {
                 }
                 catch (System.Exception ex) {
                     CSDL.Log.Error(ex, "Managed callback threw an exception.");
-                    return default;
+                    return CSDL.AppResult.Failure;
                 }
             };
         }
@@ -76,7 +76,7 @@ namespace CSDL {
                 catch (System.Exception ex) {
                     CSDL.Log.Error(ex, "Managed callback threw an exception.");
                     appstatePtr = default;
-                    return default;
+                    return CSDL.AppResult.Failure;
                 }
             };
         }
@@ -110,7 +110,7 @@ namespace CSDL {
                 }
                 catch (System.Exception ex) {
                     CSDL.Log.Error(ex, "Managed callback threw an exception.");
-                    return default;
+                    return CSDL.AppResult.Failure;
                 }
             };
         }

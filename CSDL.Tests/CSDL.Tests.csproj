@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
@@ -12,6 +12,7 @@
         <PackageReference Include="coverlet.collector" Version="6.0.4"/>
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1"/>
         <PackageReference Include="xunit" Version="2.9.3"/>
+        <PackageReference Include="Xunit.SkippableFact" Version="1.5.23"/>
         <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4"/>
     </ItemGroup>
 
@@ -28,4 +29,38 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
     </ItemGroup>
+
+    <!--
+      SDL3, SDL3_image, SDL3_mixer and SDL3_ttf come from the SDL3-CS.Windows* packages above. SDL_net
+      has no such package, so SDL3_net.dll is built from the SDL_net sources and checked in next to
+      this file - see README.md.
+
+      The .NET host resolves a package's native assets for P/Invoke without copying them anywhere, which
+      is enough for SDL3_image.dll or SDL3_mixer.dll themselves. It is not enough for the codec libraries
+      those load at run time - libwebp, mpg123, opus and friends are opened by native code through
+      LoadLibrary, which searches the output directory and knows nothing about the NuGet cache. So the
+      native assets get copied next to the tests after all.
+    -->
+    <Target Name="CopyPackageNativeAssets" AfterTargets="ResolveReferences">
+      <PropertyGroup>
+        <_SdlHostRid Condition="'$(_SdlHostRid)' == ''">$(RuntimeIdentifier)</_SdlHostRid>
+        <_SdlHostRid Condition="'$(_SdlHostRid)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</_SdlHostRid>
+      </PropertyGroup>
+      <ItemGroup>
+        <!--
+          A RID-agnostic build carries every RID's assets at once, so this has to pick one. Flattening
+          them all into the same folder means the last write wins, and win-x86 sorts after win-x64 -
+          which is how a 32-bit libwebp.dll ends up next to a 64-bit SDL3_image.dll that then cannot
+          load it, with an empty error message to explain itself.
+        -->
+        <_SdlNativeAsset Include="@(RuntimeTargetsCopyLocalItems)"
+                         Condition="'%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native'
+                                    and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == '$(_SdlHostRid)'" />
+        <_SdlNativeAsset Include="@(NativeCopyLocalItems)" />
+      </ItemGroup>
+      <Copy SourceFiles="@(_SdlNativeAsset)"
+            DestinationFolder="$(OutDir)"
+            SkipUnchangedFiles="true"
+            Condition="'@(_SdlNativeAsset)' != ''" />
+    </Target>
 </Project>

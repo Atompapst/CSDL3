@@ -30,23 +30,23 @@ namespace CSDL {
         /// <param name="title">the window title.</param>
         /// <param name="message">the text to show.</param>
         /// <param name="window">the parent window, or <see langword="null"/> for none.</param>
-        public static bool ShowSimple(MessageBoxFlags flags, string title, string message, Window? window = null) {
+        public static bool ShowSimple(MessageBoxFlags flags, string title, string message, Window window = default) {
             return SDL.ShowSimpleMessageBox(flags, title, message, WindowHandle(window))
                 .LogIfFalse(nameof(SDL.ShowSimpleMessageBox));
         }
 
         /// <inheritdoc cref="ShowSimple"/>
-        public static bool ShowError(string title, string message, Window? window = null) {
+        public static bool ShowError(string title, string message, Window window = default) {
             return ShowSimple(MessageBoxFlags.Error, title, message, window);
         }
 
         /// <inheritdoc cref="ShowSimple"/>
-        public static bool ShowWarning(string title, string message, Window? window = null) {
+        public static bool ShowWarning(string title, string message, Window window = default) {
             return ShowSimple(MessageBoxFlags.Warning, title, message, window);
         }
 
         /// <inheritdoc cref="ShowSimple"/>
-        public static bool ShowInformation(string title, string message, Window? window = null) {
+        public static bool ShowInformation(string title, string message, Window window = default) {
             return ShowSimple(MessageBoxFlags.Information, title, message, window);
         }
 
@@ -60,7 +60,7 @@ namespace CSDL {
         /// <returns>The <see cref="MessageBoxButton.Id"/> of the button the user pressed.</returns>
         /// <exception cref="SDLException">The box could not be shown, or the user closed it without choosing.</exception>
         public static int Show(MessageBoxFlags flags, string title, string message,
-            IReadOnlyList<MessageBoxButton> buttons, Window? window = null, MessageBoxColors? colors = null) {
+            IReadOnlyList<MessageBoxButton> buttons, Window window = default, MessageBoxColors? colors = null) {
             ArgumentNullException.ThrowIfNull(buttons);
             if (buttons.Count == 0) {
                 throw new ArgumentException("A message box needs at least one button.", nameof(buttons));
@@ -104,9 +104,9 @@ namespace CSDL {
                 if (messagePtr != nint.Zero) Marshal.FreeCoTaskMem(messagePtr);
             }
         }
-
-        private static NativePtr<Opaque.SdlWindow> WindowHandle(Window? window) {
-            return window?.Handle ?? NativePtr<Opaque.SdlWindow>.Zero;
+        
+        private static NativePtr<Opaque.SdlWindow> WindowHandle(Window window) {
+            return window.IsDefault ? NativePtr<Opaque.SdlWindow>.Zero : window.Handle;
         }
     }
 }

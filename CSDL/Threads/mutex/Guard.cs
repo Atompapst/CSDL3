@@ -12,9 +12,9 @@ namespace CSDL.Threads {
         internal Guard(Mutex mutex) {
             _mutex = mutex;
         }
-
+        
         public void Dispose() {
-            if (_mutex != null && !_mutex.Handle.IsNull) {
+            if (_mutex.IsValid) {
                 _mutex.Unlock();
             }
         }

@@ -4,12 +4,10 @@
 using CSDL.Extensions;
 namespace CSDL.Threads {
     /// <inheritdoc cref="CSDL.Internal.Docs.Mutex"/>
-    public sealed class RWLock : NativeHandle<Opaque.SdlRwLock> {
+    public readonly partial struct RWLock {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.CreateRWLock"/>
-        public RWLock() {
-            Handle = SDL.CreateRWLock().ThrowIfInvalid();
-        }
+        public RWLock() : this(SDL.CreateRWLock().ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.LockRWLockForReading"/>
         public void LockForReading() {
@@ -78,9 +76,5 @@ namespace CSDL.Threads {
             return false;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.DestroyRWLock"/>
-        protected override void DisposeResource() {
-            SDL.DestroyRWLock(Handle);
-        }
     }
 }

@@ -25,6 +25,12 @@ namespace CSDL.EventHandlers {
         public event Action<JoystickItem>? DeviceRemoved;
 
         internal void Handle(JoyDeviceEvent deviceEvent) {
+            // SDL reuses the jdevice arm for the per-frame "all updates of this joystick are in"
+            // marker; it is not a device change and would otherwise count every frame.
+            if (deviceEvent.Type == EventType.JoystickUpdateComplete) {
+                return;
+            }
+
             IncrementCounter(ref _deviceCount);
             LastDeviceEvent = deviceEvent;
 

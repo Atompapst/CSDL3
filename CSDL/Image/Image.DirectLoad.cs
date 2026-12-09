@@ -157,12 +157,12 @@ namespace CSDL.Image {
         /// <param name="hotX">the x position of the cursor hot spot, shared by all frames.</param>
         /// <param name="hotY">the y position of the cursor hot spot, shared by all frames.</param>
         public static Input.Cursor CreateAnimatedCursor(Animation animation, int hotX, int hotY) {
-            ArgumentNullException.ThrowIfNull(animation);
+            animation.ThrowIfInvalid(nameof(animation));
             return new Input.Cursor(SDL.CreateAnimatedCursor(animation.Handle, hotX, hotY).ThrowIfInvalid(), true);
         }
 
         private static NativePtr<Opaque.SdlIOStream> Stream(IOStream src) {
-            ArgumentNullException.ThrowIfNull(src);
+            src.ThrowIfInvalid(nameof(src));
             return src.Handle;
         }
 
@@ -171,7 +171,7 @@ namespace CSDL.Image {
             if (xpm.Length == 0) {
                 throw new ArgumentException("An XPM image needs at least a header line.", nameof(xpm));
             }
-            return NativeStringArray.Allocate(xpm);
+            return NativeStringArray.AllocateNullTerminated(xpm);
         }
 
         private static Surface Wrap(NativePtr<SurfaceData> surface) {

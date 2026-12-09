@@ -91,7 +91,7 @@ namespace CSDL.Video {
                 throw;
             }
 
-            using NativeStringArray.Native mimeTypesNative = NativeStringArray.Allocate(mimeTypes);
+            using NativeStringArray.Native mimeTypesNative = NativeStringArray.AllocateNullTerminated(mimeTypes);
             bool ok = SDL.SetClipboardData(nativeCallback, nativeCleanup, dataReg.userdataPtr, mimeTypesNative.Ptr, (nuint)mimeTypesNative.Count).LogIfFalse();
             if (!ok) {
                 // SDL never took ownership, so its cleanup callback will never fire to unregister these.

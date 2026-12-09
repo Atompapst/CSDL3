@@ -4,7 +4,7 @@
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public sealed partial class Window {
+    public readonly partial struct Window {
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GL_CreateContext"/>
         public GLContext CreateOpenGLContext() {
             NativePtr<CSDL.Opaque.SdlGLContext> context = SDL.GL_CreateContext(Handle).ThrowIfInvalid();

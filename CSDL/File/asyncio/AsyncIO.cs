@@ -4,15 +4,10 @@
 using System;
 using CSDL.Extensions;
 namespace CSDL.File {
-    public class AsyncIO : NativeHandle<Opaque.SdlAsyncIO> {
+    public readonly partial struct AsyncIO {
         /// <inheritdoc cref="CSDL.Internal.Docs.Asyncio.AsyncIOFromFile"/>
-        public AsyncIO(string file, string mode) {
-            Handle = SDL.AsyncIOFromFile(file, mode).ThrowIfInvalid();
-        }
-
-        internal AsyncIO(NativePtr<Opaque.SdlAsyncIO> handle) {
-            Handle = handle.ThrowIfInvalid();
-        }
+        public AsyncIO(string file, string mode)
+            : this(SDL.AsyncIOFromFile(file, mode).ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Asyncio.GetAsyncIOSize"/>
         public long Size => SDL.GetAsyncIOSize(Handle);
@@ -37,13 +32,6 @@ namespace CSDL.File {
             return true;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Asyncio.CloseAsyncIO"/>
-        protected override void DisposeResource() {
-            // SDL requires every close to have a queue. Destroying this private queue waits for
-            // the close task and releases its outcome before the handle is discarded.
-            using AsyncIOQueue queue = new AsyncIOQueue();
-            Close(flush: false, queue, IntPtr.Zero);
-        }
     }
 
 }

@@ -1,7 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Christof Ignacy
+﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
 using System.Runtime.InteropServices;
 using CSDL.File;
 using CSDL.Image;
@@ -270,7 +269,7 @@ namespace CSDL3.Tests.Image {
                 AssertClosed(source);
 
                 Assert.True(decoder.GetFrame(out Surface frame, out ulong duration));
-                Assert.NotNull(frame);
+                Assert.True(frame.IsValid);
                 Assert.Equal((ulong)100, duration);
                 using (frame) {
                     Assert.Equal(Width, frame.Width);
@@ -303,14 +302,14 @@ namespace CSDL3.Tests.Image {
 
             using (AnimationDecoder decoder = new AnimationDecoder(source, ImageType.GIF)) {
                 Assert.True(decoder.GetFrame(out Surface firstFrame, out ulong firstDuration));
-                Assert.NotNull(firstFrame);
+                Assert.True(firstFrame.IsValid);
                 Assert.Equal((ulong)100, firstDuration);
                 using (firstFrame) {
                     AssertPixel(firstFrame, 0, 0, 1f, 0f, 0f);
                 }
 
                 Assert.True(decoder.GetFrame(out Surface secondFrame, out ulong secondDuration));
-                Assert.NotNull(secondFrame);
+                Assert.True(secondFrame.IsValid);
                 Assert.Equal((ulong)200, secondDuration);
                 using (secondFrame) {
                     AssertPixel(secondFrame, 0, 0, 0f, 1f, 0f);
@@ -361,6 +360,38 @@ namespace CSDL3.Tests.Image {
                 Assert.True(ImageApi.SavePNG(surface, path), CSDL.Error.GetError());
             }
             return System.IO.File.ReadAllBytes(path);
+        }
+
+        [Fact]
+        public void Animation_FramesGoStaleWithTheAnimation_RatherThanOntoFreedPixels() {
+            string path = CreateAnimationGif();
+
+            Surface escaped;
+            Surface fromPlayback;
+            using (Animation animation = new Animation(path)) {
+                Assert.Equal(2, animation.Count);
+
+                escaped = animation.GetFrame(0);
+
+                AnimationPlayback playback = new AnimationPlayback(animation);
+                fromPlayback = playback.Advance(0, out int _);
+
+                Assert.True(escaped.IsValid);
+                Assert.True(fromPlayback.IsValid);
+                Assert.Equal(Width, escaped.Width);
+            }
+
+            // SDL_FreeAnimation reclaimed the frames. Every handle to them has to know that - the
+            // frames name the animation as their owner, so its generation retires them all at once.
+            // Without that link the slots stayed interned and live, and these two would keep
+            // resolving onto memory SDL had already freed.
+            Assert.False(escaped.IsValid);
+            Assert.False(fromPlayback.IsValid);
+            Assert.Throws<ObjectDisposedException>(() => escaped.Width);
+
+            // Borrowed, so disposing a leftover handle must not reach SDL_DestroySurface.
+            escaped.Dispose();
+            fromPlayback.Dispose();
         }
 
         private string CreateAnimationGif() {

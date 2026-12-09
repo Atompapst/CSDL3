@@ -12,12 +12,16 @@ namespace CSDL.Extensions {
         internal unsafe delegate void PointerArrayAction(nint* ptr, uint count);
 
         internal static void WithPointers<T>(this T[]? items, PointerArrayAction action)
-            where T : class, INativeHandle {
-            if (items == null || items.Length == 0) {
+            where T : INativeHandle {
+            ((ReadOnlySpan<T>)items).WithPointers(action);
+        }
+
+        internal static void WithPointers<T>(this ReadOnlySpan<T> items, PointerArrayAction action)
+            where T : INativeHandle {
+            int count = items.Length;
+            if (count == 0) {
                 return;
             }
-
-            int count = items.Length;
 
             if (count <= StackLimit) {
                 Span<nint> raw = stackalloc nint[count];
@@ -50,10 +54,21 @@ namespace CSDL.Extensions {
             }
         }
 
-        private static void FillPointers<T>(T[] items, Span<nint> destination)
-            where T : class, INativeHandle {
+        /// <exception cref="ObjectDisposedException">
+        ///     An element is <see langword="default"/> or no longer live. SDL dereferences every entry of
+        ///     these arrays without a NULL check (e.g. the storage bindings of a render pass), so a
+        ///     zero here would crash natively instead of failing like every other call.
+        /// </exception>
+        private static void FillPointers<T>(ReadOnlySpan<T> items, Span<nint> destination)
+            where T : INativeHandle {
             for (int i = 0; i < items.Length; i++) {
-                destination[i] = items[i].NativePointer;
+                nint pointer = items[i].NativePointer;
+                if (pointer == 0) {
+                    throw new ObjectDisposedException(typeof(T).Name,
+                        $"Element {i} is default or was disposed, and SDL does not accept a NULL entry here.");
+                }
+
+                destination[i] = pointer;
             }
         }
 

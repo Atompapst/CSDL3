@@ -26,7 +26,7 @@ namespace CSDL {
         /// <param name="defaultLocation">the folder (or file) to start in.</param>
         /// <param name="allowMany"><see langword="true"/> to let the user pick more than one file.</param>
         /// <param name="userdata">passed through to the callback.</param>
-        public static void ShowOpenFile(DialogFileCallback callback, Window? window = null,
+        public static void ShowOpenFile(DialogFileCallback callback, Window window = default,
             IReadOnlyList<(string Name, string Pattern)>? filters = null, string? defaultLocation = null,
             bool allowMany = false, object? userdata = null) {
             ArgumentNullException.ThrowIfNull(callback);
@@ -40,7 +40,7 @@ namespace CSDL {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Dialog.ShowSaveFileDialog"/>
         /// <inheritdoc cref="ShowOpenFile" path="/param"/>
-        public static void ShowSaveFile(DialogFileCallback callback, Window? window = null,
+        public static void ShowSaveFile(DialogFileCallback callback, Window window = default,
             IReadOnlyList<(string Name, string Pattern)>? filters = null, string? defaultLocation = null,
             object? userdata = null) {
             ArgumentNullException.ThrowIfNull(callback);
@@ -54,7 +54,7 @@ namespace CSDL {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Dialog.ShowOpenFolderDialog"/>
         /// <inheritdoc cref="ShowOpenFile" path="/param"/>
-        public static void ShowOpenFolder(DialogFileCallback callback, Window? window = null,
+        public static void ShowOpenFolder(DialogFileCallback callback, Window window = default,
             string? defaultLocation = null, bool allowMany = false, object? userdata = null) {
             ArgumentNullException.ThrowIfNull(callback);
 
@@ -83,8 +83,12 @@ namespace CSDL {
             SDL.ShowFileDialogWithProperties(type, registration.Native, registration.UserdataPtr, properties.Handle);
         }
 
-        private static NativePtr<Opaque.SdlWindow> WindowHandle(Window? window) {
-            return window?.Handle ?? NativePtr<Opaque.SdlWindow>.Zero;
+        /// <remarks>
+        ///     <see langword="default" /> means "no parent window"; a window that has been destroyed
+        ///     still throws rather than quietly becoming "no parent window".
+        /// </remarks>
+        private static NativePtr<Opaque.SdlWindow> WindowHandle(Window window) {
+            return window.IsDefault ? NativePtr<Opaque.SdlWindow>.Zero : window.Handle;
         }
 
         /// <summary>

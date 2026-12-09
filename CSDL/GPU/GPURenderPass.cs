@@ -5,37 +5,31 @@ using CSDL.Extensions;
 using System;
 using CSDL.Video;
 namespace CSDL.GPU {
-    public class GPURenderPass : NativeHandle<Opaque.SdlGPURenderPass>, IGPUPass {
-        private GPUCommandBuffer? _commandBuffer;
-
+    public readonly ref partial struct GPURenderPass {
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BeginGPURenderPass"/>
-        public GPURenderPass(GPUCommandBuffer gpuCommandBuffer, GPUColorTargetInfo[]? colorTargetInfos = null, GPUDepthStencilTargetInfo? depthStencilTargetInfo = null) {
-            ArgumentNullException.ThrowIfNull(gpuCommandBuffer);
-            colorTargetInfos ??= Array.Empty<GPUColorTargetInfo>();
-            _commandBuffer = gpuCommandBuffer;
-            gpuCommandBuffer.BeginPass(this);
+        public GPURenderPass(GPUCommandBuffer gpuCommandBuffer, GPUColorTargetInfo[]? colorTargetInfos = null, GPUDepthStencilTargetInfo? depthStencilTargetInfo = null)
+            : this(gpuCommandBuffer, Begin(gpuCommandBuffer, colorTargetInfos, depthStencilTargetInfo)) { }
 
-            try {
-                unsafe {
-                    fixed (GPUColorTargetInfo* colorTargetInfosPtr = colorTargetInfos) {
-                        if (depthStencilTargetInfo.HasValue) {
-                            GPUDepthStencilTargetInfo dsInfo = depthStencilTargetInfo.Value;
-                            Handle = SDL.BeginGPURenderPass(gpuCommandBuffer.Handle, colorTargetInfosPtr, (uint)colorTargetInfos.Length, &dsInfo).ThrowIfInvalid();
-                        } else {
-                            Handle = SDL.BeginGPURenderPass(gpuCommandBuffer.Handle, colorTargetInfosPtr, (uint)colorTargetInfos.Length, null).ThrowIfInvalid();
-                        }
+        // Split out so the pass is registered with the command buffer only once SDL has actually handed one back.
+        private static NativePtr<Opaque.SdlGPURenderPass> Begin(GPUCommandBuffer gpuCommandBuffer, GPUColorTargetInfo[]? colorTargetInfos, GPUDepthStencilTargetInfo? depthStencilTargetInfo) {
+            gpuCommandBuffer.ThrowIfInvalid(nameof(gpuCommandBuffer));
+            gpuCommandBuffer.EnsureNoActivePass();
+            colorTargetInfos ??= Array.Empty<GPUColorTargetInfo>();
+
+            unsafe {
+                fixed (GPUColorTargetInfo* colorTargetInfosPtr = colorTargetInfos) {
+                    if (depthStencilTargetInfo.HasValue) {
+                        GPUDepthStencilTargetInfo dsInfo = depthStencilTargetInfo.Value;
+                        return SDL.BeginGPURenderPass(gpuCommandBuffer.Handle, colorTargetInfosPtr, (uint)colorTargetInfos.Length, &dsInfo).ThrowIfInvalid();
                     }
+                    return SDL.BeginGPURenderPass(gpuCommandBuffer.Handle, colorTargetInfosPtr, (uint)colorTargetInfos.Length, null).ThrowIfInvalid();
                 }
-            } catch {
-                _commandBuffer = null;
-                gpuCommandBuffer.EndPass(this);
-                throw;
             }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BindGPUGraphicsPipeline"/>
         public void BindGraphicsPipeline(GPUGraphicsPipeline pipeline) {
-            ArgumentNullException.ThrowIfNull(pipeline);
+            pipeline.ThrowIfInvalid(nameof(pipeline));
             SDL.BindGPUGraphicsPipeline(Handle, pipeline.Handle);
         }
 
@@ -93,7 +87,7 @@ namespace CSDL.GPU {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BindGPUIndexBuffer"/>
         public void BindIndexBuffer(GPUBuffer gpuBuffer, uint offset, GPUIndexElementSize indexElementSize) {
-            ArgumentNullException.ThrowIfNull(gpuBuffer);
+            gpuBuffer.ThrowIfInvalid(nameof(gpuBuffer));
             GPUBufferBinding binding = new GPUBufferBinding {
                 Buffer = gpuBuffer.Handle,
                 Offset = offset,
@@ -137,8 +131,9 @@ namespace CSDL.GPU {
         public void BindVertexStorageTextures(uint firstSlot, GPUTexture[] textures) {
             if (textures == null || textures.Length == 0) return;
             unsafe {
+                NativePtr<Opaque.SdlGPURenderPass> pass = Handle;
                 textures.WithPointers((ptr, count) => {
-                    SDL.BindGPUVertexStorageTextures(Handle, firstSlot, ptr, count);
+                    SDL.BindGPUVertexStorageTextures(pass, firstSlot, ptr, count);
                 });
             }
 
@@ -148,8 +143,9 @@ namespace CSDL.GPU {
         public void BindVertexStorageBuffers(uint firstSlot, GPUBuffer[] buffers) {
             if (buffers == null || buffers.Length == 0) return;
             unsafe {
+                NativePtr<Opaque.SdlGPURenderPass> pass = Handle;
                 buffers.WithPointers((ptr, count) => {
-                    SDL.BindGPUVertexStorageBuffers(Handle, firstSlot, ptr, count);
+                    SDL.BindGPUVertexStorageBuffers(pass, firstSlot, ptr, count);
                 });
             }
         }
@@ -183,8 +179,9 @@ namespace CSDL.GPU {
         public void BindFragmentStorageTextures(uint firstSlot, GPUTexture[] textures) {
             if (textures == null || textures.Length == 0) return;
             unsafe {
+                NativePtr<Opaque.SdlGPURenderPass> pass = Handle;
                 textures.WithPointers((ptr, count) => {
-                    SDL.BindGPUFragmentStorageTextures(Handle, firstSlot, ptr, count);
+                    SDL.BindGPUFragmentStorageTextures(pass, firstSlot, ptr, count);
                 });
             }
         }
@@ -193,8 +190,9 @@ namespace CSDL.GPU {
         public void BindFragmentStorageBuffers(uint firstSlot, GPUBuffer[] buffers) {
             if (buffers == null || buffers.Length == 0) return;
             unsafe {
+                NativePtr<Opaque.SdlGPURenderPass> pass = Handle;
                 buffers.WithPointers((ptr, count) => {
-                    SDL.BindGPUFragmentStorageBuffers(Handle, firstSlot, ptr, count);
+                    SDL.BindGPUFragmentStorageBuffers(pass, firstSlot, ptr, count);
                 });
             }
         }
@@ -211,36 +209,15 @@ namespace CSDL.GPU {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.DrawGPUPrimitivesIndirect"/>
         public void DrawIndirect(GPUBuffer gpuBuffer, uint offset, uint drawCount) {
-            ArgumentNullException.ThrowIfNull(gpuBuffer);
+            gpuBuffer.ThrowIfInvalid(nameof(gpuBuffer));
             SDL.DrawGPUPrimitivesIndirect(Handle, gpuBuffer.Handle, offset, drawCount);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.DrawGPUIndexedPrimitivesIndirect"/>
         public void DrawIndexedIndirect(GPUBuffer gpuBuffer, uint offset, uint drawCount) {
-            ArgumentNullException.ThrowIfNull(gpuBuffer);
+            gpuBuffer.ThrowIfInvalid(nameof(gpuBuffer));
             SDL.DrawGPUIndexedPrimitivesIndirect(Handle, gpuBuffer.Handle, offset, drawCount);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.GPU.EndGPURenderPass"/>
-        protected override void DisposeResource() {
-            EndPass();
-        }
-
-        void IGPUPass.EndFromCommandBuffer() {
-            EndPass();
-            Invalidate();
-        }
-
-        void IGPUPass.InvalidateFromCommandBuffer() {
-            _commandBuffer = null;
-            Invalidate();
-        }
-
-        private void EndPass() {
-            SDL.EndGPURenderPass(Handle);
-            GPUCommandBuffer? commandBuffer = _commandBuffer;
-            _commandBuffer = null;
-            commandBuffer?.EndPass(this);
-        }
     }
 }

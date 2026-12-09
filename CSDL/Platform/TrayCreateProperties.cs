@@ -3,9 +3,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using CSDL.Properties;
 using CSDL.Video;
+using CSDL.Extensions;
 
 namespace CSDL {
     /// <summary>
@@ -14,7 +14,6 @@ namespace CSDL {
     /// <seealso cref="CSDL.Internal.Docs.Tray.CreateTrayWithProperties">SDL_CreateTrayWithProperties</seealso>
     public sealed class TrayCreateProperties : PropertyGroup {
         private readonly HashSet<string> _clickCallbackIds = new HashSet<string>();
-        private readonly List<GCHandle> _userdataHandles = new List<GCHandle>();
 
         /// <inheritdoc cref="CSDL.Props.TrayCreateIconPointer"/>
         public PointerProperty Icon => PropPointer(Props.TrayCreateIconPointer);
@@ -37,7 +36,7 @@ namespace CSDL {
         /// <summary>Sets the tray icon from a surface.</summary>
         /// <remarks>SDL only reads the surface while the tray is being created.</remarks>
         public void SetIcon(Surface icon) {
-            ArgumentNullException.ThrowIfNull(icon);
+            icon.ThrowIfInvalid(nameof(icon));
             Icon.Set(icon.NativePointer);
         }
 
@@ -61,67 +60,85 @@ namespace CSDL {
         ///     registered and its native function pointer is written to the matching property.
         /// </summary>
         /// <remarks>
-        ///     SDL keeps a single userdata pointer per tray, shared by all three click callbacks, so
-        ///     passing <paramref name="userdata"/> here changes what every installed callback receives.
+        ///     <paramref name="userdata"/> is bound to this callback alone. SDL keeps a single
+        ///     userdata pointer per tray (<see cref="Userdata"/>), shared by every click callback; the
+        ///     managed callbacks installed here do not use it, so each receives its own value and
+        ///     replacing one cannot leave another reading a freed handle.
         /// </remarks>
         private void SetClickCallback(string property, string slot, TrayClickCallback callback, object? userdata) {
             ArgumentNullException.ThrowIfNull(callback);
 
-            string id = $"TrayClick:{Handle}:{slot}";
+            string id = Tray.ClickCallbackIdFor(Handle, slot);
             CallbackRegistry.Unregister<TrayClickCallback, SDL_TrayClickCallbackNative>(id);
+            _clickCallbackIds.Remove(id);
 
-            SDL_TrayClickCallbackNative native = TrayClickCallbackWrapper.Create(callback);
-            (IntPtr functionPtr, IntPtr _) cb = CallbackRegistry.Register(id, callback, native);
-
-            PropPointer(property).Set(cb.functionPtr);
+            SDL_TrayClickCallbackNative native = CreateNative(callback, userdata);
+            (IntPtr functionPtr, IntPtr _) = CallbackRegistry.Register(id, callback, native);
             _clickCallbackIds.Add(id);
-            SetSharedUserdata(userdata);
+
+            if (!PropPointer(property).Set(functionPtr)) {
+                CallbackRegistry.Unregister<TrayClickCallback, SDL_TrayClickCallbackNative>(id);
+                _clickCallbackIds.Remove(id);
+                throw new SDLException(property);
+            }
         }
 
-        // SDL stores one userdata pointer on the tray, not one per callback. Keep every pointer
-        // issued to SDL alive until the tray is destroyed so an in-flight native callback is safe.
-        private void SetSharedUserdata(object? userdata) {
-            GCHandle handle = default;
-            nint userdataPtr = nint.Zero;
-            if (userdata is not null) {
-                handle = GCHandle.Alloc(userdata);
-                userdataPtr = GCHandle.ToIntPtr(handle);
-            }
-
-            if (!Userdata.Set(userdataPtr)) {
-                if (handle.IsAllocated) {
-                    handle.Free();
+        /// <summary>
+        ///     The native trampoline for one click callback, with its userdata captured instead of
+        ///     read back from SDL's shared pointer.
+        /// </summary>
+        private static SDL_TrayClickCallbackNative CreateNative(TrayClickCallback callback, object? userdata) {
+            return (_, trayPtr) => {
+                try {
+                    Tray tray = new Tray(trayPtr, HandleKind.Borrowed);
+                    try {
+                        return callback(userdata, tray);
+                    } finally {
+                        tray.Dispose();
+                    }
                 }
-                throw new SDLException(nameof(Userdata));
-            }
+                catch (Exception ex) {
+                    Log.Error(ex, "Managed callback threw an exception.");
+                    return default;
+                }
+            };
+        }
 
-            if (handle.IsAllocated) {
-                _userdataHandles.Add(handle);
+        /// <summary>
+        ///     Gives <paramref name="tray"/> its own registration of every click callback in this group.
+        /// </summary>
+        /// <remarks>
+        ///     A copy, not a move: the group still holds the function pointers in its properties, so a
+        ///     second tray created from it must find the delegates rooted too. The tray frees its copy
+        ///     on <see cref="Tray.Dispose"/>, the group its own on <see cref="Dispose"/>.
+        /// </remarks>
+        internal void RehomeClickCallbacks(nint tray) {
+            foreach (string slot in Tray.ClickSlots) {
+                string groupId = Tray.ClickCallbackIdFor(Handle, slot);
+                if (!_clickCallbackIds.Contains(groupId)) continue;
+                if (!CallbackRegistry.TryGetPublic<TrayClickCallback, SDL_TrayClickCallbackNative>(groupId, out TrayClickCallback? callback)
+                    || !CallbackRegistry.TryGetNative<TrayClickCallback, SDL_TrayClickCallbackNative>(groupId, out SDL_TrayClickCallbackNative? native)) {
+                    Log.Error($"Tray click callback '{groupId}' vanished before the tray was created.");
+                    continue;
+                }
+
+                string trayId = Tray.ClickCallbackIdFor(tray, slot);
+                // A tray that used to live at this address already dropped its own; anything left
+                // over is stale and would otherwise make Register throw.
+                CallbackRegistry.Unregister<TrayClickCallback, SDL_TrayClickCallbackNative>(trayId);
+                CallbackRegistry.Register(trayId, callback, native);
             }
         }
 
-        internal (string[] CallbackIds, GCHandle[] UserdataHandles) TakeClickCallbackRegistrations() {
-            string[] callbackIds = new string[_clickCallbackIds.Count];
-            _clickCallbackIds.CopyTo(callbackIds);
-            _clickCallbackIds.Clear();
-
-            GCHandle[] userdataHandles = _userdataHandles.ToArray();
-            _userdataHandles.Clear();
-            return (callbackIds, userdataHandles);
-        }
-
+        /// <remarks>
+        ///     Drops the group's own registrations. Trays created from it keep theirs (see
+        ///     <see cref="RehomeClickCallbacks"/>) until they are disposed.
+        /// </remarks>
         public override void Dispose() {
             foreach (string id in _clickCallbackIds) {
                 CallbackRegistry.Unregister<TrayClickCallback, SDL_TrayClickCallbackNative>(id);
             }
             _clickCallbackIds.Clear();
-
-            foreach (GCHandle handle in _userdataHandles) {
-                if (handle.IsAllocated) {
-                    handle.Free();
-                }
-            }
-            _userdataHandles.Clear();
             base.Dispose();
         }
     }

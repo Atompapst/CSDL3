@@ -22,10 +22,18 @@ namespace CSDL.EventHandlers {
         /// has been marked dirty (i.e., it processed events last frame).
         /// </summary>
         public void BeginCycle() {
-            if (!_isDirty) return;
-            ResetState();
+            if (!_isDirty && !HasPendingState) return;
+            // Cleared before ResetState so that a reset which carries state over into the new
+            // frame (see HasPendingState) can mark the handler dirty again.
             _isDirty = false;
+            ResetState();
         }
+
+        /// <summary>
+        /// Whether state arrived outside the poll loop (e.g. from an event watch on another
+        /// thread) and is waiting to be published by the next <see cref="ResetState"/>.
+        /// </summary>
+        protected virtual bool HasPendingState => false;
 
         /// <summary>
         /// Resets all handler-specific state (counters, flags, collections).

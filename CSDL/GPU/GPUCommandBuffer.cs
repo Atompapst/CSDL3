@@ -5,34 +5,13 @@ using System;
 using CSDL.Extensions;
 
 namespace CSDL.GPU {
-    internal interface IGPUPass {
-        void EndFromCommandBuffer();
-        void InvalidateFromCommandBuffer();
-    }
-
-    public class GPUCommandBuffer : NativeHandle<Opaque.SdlGPUCommandBuffer> {
-        private readonly GPUDevice _gpuDevice;
-        private IGPUPass? _activePass;
-        private bool _submitted;
-        private bool _hasSwapchainTexture;
-
-        internal GPUDevice Device => _gpuDevice;
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.GPU.AcquireGPUCommandBuffer"/>
-        public GPUCommandBuffer(GPUDevice gpuDevice) {
-            ArgumentNullException.ThrowIfNull(gpuDevice);
-            _gpuDevice = gpuDevice;
-            Handle = SDL.AcquireGPUCommandBuffer(gpuDevice.Handle).ThrowIfInvalid();
-            gpuDevice.TrackChild(Invalidation);
-        }
-
+    public readonly partial struct GPUCommandBuffer {
         /// <summary>
         /// Begins a render pass scoped to this command buffer. Dispose (or use in a <c>using</c> block)
         /// to end the pass via <see cref="CSDL.Internal.Docs.GPU.EndGPURenderPass"/>.
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BeginGPURenderPass"/>
         public GPURenderPass BeginRenderPass(GPUColorTargetInfo[]? colorTargetInfos = null, GPUDepthStencilTargetInfo? depthStencilTargetInfo = null) {
-            EnsureRecording();
             return new GPURenderPass(this, colorTargetInfos, depthStencilTargetInfo);
         }
 
@@ -42,7 +21,6 @@ namespace CSDL.GPU {
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BeginGPUComputePass"/>
         public GPUComputePass BeginComputePass(GPUStorageTextureReadWriteBinding[]? storageTextureBindings = null, GPUStorageBufferReadWriteBinding[]? storageBufferBindings = null) {
-            EnsureRecording();
             return new GPUComputePass(this, storageTextureBindings, storageBufferBindings);
         }
 
@@ -52,26 +30,33 @@ namespace CSDL.GPU {
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BeginGPUCopyPass"/>
         public GPUCopyPass BeginCopyPass() {
-            EnsureRecording();
             return new GPUCopyPass(this);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.SubmitGPUCommandBufferAndAcquireFence"/>
+        /// <remarks>
+        ///     Retires this handle, and every copy of it, before SDL is even called: SDL invalidates a
+        ///     command buffer on a submission attempt including a failed one, so there is no state in
+        ///     which the buffer is both submitted and still usable.
+        /// </remarks>
         public GPUFence SubmitAndAcquireFence() {
-            EnsureReadyToFinalize();
-            try {
-                NativePtr<Opaque.SdlGPUFence> fence = SDL.SubmitGPUCommandBufferAndAcquireFence(Handle).ThrowIfInvalid();
-                return new GPUFence(_gpuDevice, fence);
-            } finally {
-                // SDL invalidates a command buffer after a submission attempt, including failures.
-                _submitted = true;
-            }
+            Recording open = Inspect();
+            ThrowIfPassOpen(open);
+
+            // The device comes out of the owner link, so it has to be read while the buffer is still
+            // live. The fence needs it as an owner of its own.
+            GPUDevice gpuDevice = Device;
+
+            HandleTable.Release(_id, out NativePtr<Opaque.SdlGPUCommandBuffer> handle, out _);
+            CloseRecording(open);
+
+            return new GPUFence(gpuDevice, SDL.SubmitGPUCommandBufferAndAcquireFence(handle).ThrowIfInvalid());
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.SubmitGPUCommandBufferAndAcquireFence"/>
         public GPUFence SubmitAndAcquireFence(GPUDevice gpuDevice) {
-            ArgumentNullException.ThrowIfNull(gpuDevice);
-            if (!ReferenceEquals(gpuDevice, _gpuDevice)) {
+            gpuDevice.ThrowIfInvalid(nameof(gpuDevice));
+            if (gpuDevice != Device) {
                 throw new ArgumentException("The fence must belong to the device that acquired this command buffer.", nameof(gpuDevice));
             }
 
@@ -80,123 +65,86 @@ namespace CSDL.GPU {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.BlitGPUTexture"/>
         public void BlitGPUTexture(GPUBlitInfo info) {
+            NativePtr<Opaque.SdlGPUCommandBuffer> handle = Handle;
             EnsureOutsidePass();
-            SDL.BlitGPUTexture(Handle, info);
+            SDL.BlitGPUTexture(handle, info);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.GenerateMipmapsForGPUTexture"/>
         public void GenerateMipmaps(GPUTexture texture) {
-            ArgumentNullException.ThrowIfNull(texture);
+            texture.ThrowIfInvalid(nameof(texture));
+            NativePtr<Opaque.SdlGPUCommandBuffer> handle = Handle;
             EnsureOutsidePass();
-            SDL.GenerateMipmapsForGPUTexture(Handle, texture.Handle);
+            SDL.GenerateMipmapsForGPUTexture(handle, texture.Handle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.InsertGPUDebugLabel"/>
         public void InsertDebugLabel(string text) {
-            EnsureRecording();
             SDL.InsertGPUDebugLabel(Handle, text);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.PushGPUDebugGroup"/>
         public void PushDebugGroup(string name) {
-            EnsureRecording();
             SDL.PushGPUDebugGroup(Handle, name);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.PopGPUDebugGroup"/>
         public void PopDebugGroup() {
-            EnsureRecording();
             SDL.PopGPUDebugGroup(Handle);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.SubmitGPUCommandBuffer"/>
+        /// <returns>
+        ///     <see langword="false"/> if this buffer was already submitted, canceled or disposed - by
+        ///     this handle or by any copy of it - and nothing was sent.
+        /// </returns>
         public bool Submit() {
-            if (_submitted) return false;
-            EnsureReadyToFinalize();
-            try {
-                return SDL.SubmitGPUCommandBuffer(Handle).LogIfFalse();
-            } finally {
-                _submitted = true;
-            }
+            Recording open = Inspect();
+            ThrowIfPassOpen(open);
+
+            if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlGPUCommandBuffer> handle, out _)) return false;
+
+            CloseRecording(open);
+            return SDL.SubmitGPUCommandBuffer(handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.GPU.CancelGPUCommandBuffer"/>
+        /// <remarks>Cancelling a buffer that is already finished does nothing.</remarks>
         public void Cancel() {
-            if (_submitted) return;
-            EnsureReadyToFinalize();
-            if (_hasSwapchainTexture) {
+            Recording open = Inspect();
+            ThrowIfPassOpen(open);
+
+            if (open.HasSwapchainTexture) {
                 throw new InvalidOperationException("A command buffer that acquired a swapchain texture must be submitted, not canceled.");
             }
 
-            try {
-                SDL.CancelGPUCommandBuffer(Handle).LogIfFalse();
-            } finally {
-                _submitted = true;
-            }
+            if (!HandleTable.Release(_id, out NativePtr<Opaque.SdlGPUCommandBuffer> handle, out _)) return;
+
+            SDL.CancelGPUCommandBuffer(handle).LogIfFalse();
         }
 
-        internal void BeginPass(IGPUPass pass) {
-            EnsureRecording();
-            if (_activePass != null) {
+        /// <summary>Rejects opening a second pass, before any native call is made.</summary>
+        /// <exception cref="ObjectDisposedException">The buffer is already finished.</exception>
+        internal void EnsureNoActivePass() {
+            _ = Handle;
+            if (Inspect().HasPass) {
                 throw new InvalidOperationException("A GPU command buffer can only have one active pass.");
             }
-
-            _activePass = pass;
         }
 
-        internal void EndPass(IGPUPass pass) {
-            if (ReferenceEquals(_activePass, pass)) {
-                _activePass = null;
-            }
-        }
-
-        internal void MarkSwapchainTextureAcquired() {
-            EnsureRecording();
-            _hasSwapchainTexture = true;
-        }
-
-        internal void EnsureRecording() {
-            if (_submitted) {
-                throw new InvalidOperationException("The GPU command buffer has already been submitted or canceled.");
-            }
-        }
-
+        /// <summary>Rejects a command that SDL only accepts between passes.</summary>
+        /// <exception cref="ObjectDisposedException">The buffer is already finished.</exception>
         internal void EnsureOutsidePass() {
-            EnsureRecording();
-            if (_activePass != null) {
+            _ = Handle;
+            if (Inspect().HasPass) {
                 throw new InvalidOperationException("This command is only valid outside a GPU pass.");
             }
         }
 
-        private void EnsureReadyToFinalize() {
-            EnsureRecording();
-            if (_activePass != null) {
+        private static void ThrowIfPassOpen(Recording open) {
+            if (open.HasPass) {
                 throw new InvalidOperationException("End the active GPU pass before submitting or canceling its command buffer.");
             }
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.GPU.CancelGPUCommandBuffer"/>
-        protected override void DisposeResource() {
-            if (_activePass != null) {
-                _activePass.EndFromCommandBuffer();
-            }
-
-            if (_submitted) return;
-            try {
-                if (_hasSwapchainTexture) {
-                    SDL.SubmitGPUCommandBuffer(Handle).LogIfFalse();
-                } else {
-                    SDL.CancelGPUCommandBuffer(Handle).LogIfFalse();
-                }
-            } finally {
-                _submitted = true;
-            }
-        }
-
-        protected override void InvalidateResource() {
-            _activePass?.InvalidateFromCommandBuffer();
-            _activePass = null;
-            _submitted = true;
         }
     }
 }

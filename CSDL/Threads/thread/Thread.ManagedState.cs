@@ -4,7 +4,7 @@
 using System;
 using System.Runtime.InteropServices;
 namespace CSDL.Threads {
-    public partial class Thread {
+    public readonly partial struct Thread {
         // This delegate is process-long-lived. Each invocation releases its own state only after
         // the managed callback has returned, so detaching a running thread cannot unroot it early.
         private static readonly SDL_ThreadFunctionNative ManagedThreadEntry = InvokeManagedThread;

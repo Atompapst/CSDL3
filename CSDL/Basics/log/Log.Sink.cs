@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
-
 namespace CSDL {
     public static partial class Log {
         /// <summary>

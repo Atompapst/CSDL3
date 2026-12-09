@@ -72,7 +72,7 @@ namespace CSDL.Video {
         /// <since>This macro is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_BYTESPERPIXEL">SDL_BYTESPERPIXEL</seealso></SDLWiki>
         /// <seealso><see cref="CSDL.Video.Macros.Bitsperpixel">Bitsperpixel</see></seealso>
-        public static uint Bytesperpixel(uint format) => Bitsperpixel(format) / 8;
+        public static uint Bytesperpixel(uint format) => IspixelformatFourcc(format) ? ((format) == (uint)PixelFormat.Yuy2 || (format) == (uint)PixelFormat.Uyvy || (format) == (uint)PixelFormat.Yvyu || (format) == (uint)PixelFormat.P010 || (format) == 0x4C463049u || (format) == 0x4C463449u ? 2u : 1u) : ((format) & 0xFF);
 
         /// <summary>
         /// <para>A macro to retrieve the chroma sample location of an <see cref="CSDL.Video.Colorspace">Colorspace</see>.</para>
@@ -266,7 +266,7 @@ namespace CSDL.Video {
         /// <threadsafety>It is safe to call this macro from any thread.</threadsafety>
         /// <since>This macro is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_ISPIXELFORMAT_10BIT">SDL_ISPIXELFORMAT_10BIT</seealso></SDLWiki>
-        public static bool Ispixelformat10BIT(uint format) => ((PackedLayout)Pixellayout(format)) is PackedLayout.Layout1010102 or PackedLayout.Layout2101010;
+        public static bool Ispixelformat10BIT(uint format) => !IspixelformatFourcc(format) && ((PixelType)Pixeltype(format)) == PixelType.Packed32 && ((PackedLayout)Pixellayout(format)) == PackedLayout.Layout2101010;
 
         /// <summary>
         /// <para>A macro to determine if an <see cref="CSDL.Video.PixelFormat">PixelFormat</see> has an alpha channel.</para>
@@ -280,7 +280,7 @@ namespace CSDL.Video {
         /// <threadsafety>It is safe to call this macro from any thread.</threadsafety>
         /// <since>This macro is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_ISPIXELFORMAT_ALPHA">SDL_ISPIXELFORMAT_ALPHA</seealso></SDLWiki>
-        public static bool IspixelformatAlpha(uint format) => ((((PixelType)Pixeltype(format)) is PixelType.Packed8 or PixelType.Packed16 or PixelType.Packed32) && (((PackedOrder)Pixelorder(format)) is PackedOrder.Argb or PackedOrder.RGBA or PackedOrder.Abgr or PackedOrder.Bgra) || (((PixelType)Pixeltype(format)) is PixelType.Arrayu8 or PixelType.Arrayu16 or PixelType.Arrayu32 or PixelType.Arrayf16 or PixelType.Arrayf32) && ((((PackedOrder)Pixelorder(format)) is PackedOrder.RGBA or PackedOrder.Argb or PackedOrder.Abgr or PackedOrder.Bgra) || (((ArrayOrder)Pixelorder(format)) is ArrayOrder.RGBA or ArrayOrder.Argb or ArrayOrder.Abgr or ArrayOrder.Bgra)));
+        public static bool IspixelformatAlpha(uint format) => (IspixelformatPacked(format) && ((PackedOrder)Pixelorder(format)) is PackedOrder.Argb or PackedOrder.RGBA or PackedOrder.Abgr or PackedOrder.Bgra) || (IspixelformatArray(format) && ((ArrayOrder)Pixelorder(format)) is ArrayOrder.Argb or ArrayOrder.RGBA or ArrayOrder.Abgr or ArrayOrder.Bgra);
 
         /// <summary>
         /// <para>A macro to determine if an <see cref="CSDL.Video.PixelFormat">PixelFormat</see> is an array format.</para>
@@ -294,7 +294,7 @@ namespace CSDL.Video {
         /// <threadsafety>It is safe to call this macro from any thread.</threadsafety>
         /// <since>This macro is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_ISPIXELFORMAT_ARRAY">SDL_ISPIXELFORMAT_ARRAY</seealso></SDLWiki>
-        public static bool IspixelformatArray(uint format) => ((PixelType)Pixeltype(format)) is PixelType.Arrayu8 or PixelType.Arrayu16 or PixelType.Arrayu32 or PixelType.Arrayf16 or PixelType.Arrayf32;
+        public static bool IspixelformatArray(uint format) => !IspixelformatFourcc(format) && ((PixelType)Pixeltype(format)) is PixelType.Arrayu8 or PixelType.Arrayu16 or PixelType.Arrayu32 or PixelType.Arrayf16 or PixelType.Arrayf32;
 
         /// <summary>
         /// <para>A macro to determine if an <see cref="CSDL.Video.PixelFormat">PixelFormat</see> is a floating point format.</para>
@@ -308,7 +308,7 @@ namespace CSDL.Video {
         /// <threadsafety>It is safe to call this macro from any thread.</threadsafety>
         /// <since>This macro is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_ISPIXELFORMAT_FLOAT">SDL_ISPIXELFORMAT_FLOAT</seealso></SDLWiki>
-        public static bool IspixelformatFloat(uint format) => ((PixelType)Pixeltype(format)) is PixelType.Arrayf16 or PixelType.Arrayf32;
+        public static bool IspixelformatFloat(uint format) => !IspixelformatFourcc(format) && ((PixelType)Pixeltype(format)) is PixelType.Arrayf16 or PixelType.Arrayf32;
 
         /// <summary>
         /// <para>A macro to determine if an <see cref="CSDL.Video.PixelFormat">PixelFormat</see> is a "FourCC" format.</para>
@@ -337,7 +337,7 @@ namespace CSDL.Video {
         /// <threadsafety>It is safe to call this macro from any thread.</threadsafety>
         /// <since>This macro is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_ISPIXELFORMAT_INDEXED">SDL_ISPIXELFORMAT_INDEXED</seealso></SDLWiki>
-        public static bool IspixelformatIndexed(uint format) => ((PixelType)Pixeltype(format)) is PixelType.Index1 or PixelType.Index2 or PixelType.Index4 or PixelType.Index8;
+        public static bool IspixelformatIndexed(uint format) => !IspixelformatFourcc(format) && ((PixelType)Pixeltype(format)) is PixelType.Index1 or PixelType.Index2 or PixelType.Index4 or PixelType.Index8;
 
         /// <summary>
         /// <para>A macro to determine if an <see cref="CSDL.Video.PixelFormat">PixelFormat</see> is a packed format.</para>
@@ -351,7 +351,7 @@ namespace CSDL.Video {
         /// <threadsafety>It is safe to call this macro from any thread.</threadsafety>
         /// <since>This macro is available since SDL 3.2.0</since>
         /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_ISPIXELFORMAT_PACKED">SDL_ISPIXELFORMAT_PACKED</seealso></SDLWiki>
-        public static bool IspixelformatPacked(uint format) => ((PixelType)Pixeltype(format)) is PixelType.Packed8 or PixelType.Packed16 or PixelType.Packed32;
+        public static bool IspixelformatPacked(uint format) => !IspixelformatFourcc(format) && ((PixelType)Pixeltype(format)) is PixelType.Packed8 or PixelType.Packed16 or PixelType.Packed32;
 
         /// <summary>
         /// <para>A macro to retrieve the flags of an <see cref="CSDL.Video.PixelFormat">PixelFormat</see>.</para>
