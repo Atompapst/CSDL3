@@ -62,6 +62,30 @@ namespace CSDL {
             return live;
         }
 
+        /// <summary>One row per live handle, for debug UIs.</summary>
+        internal static List<HandleInfo> Entries() {
+            List<HandleInfo> list = new List<HandleInfo>();
+
+            lock (Gate) {
+                for (int slot = 0; slot < _slotsUsed; slot++) {
+                    ref Slot entry = ref SegmentOf(slot)[slot & SegmentMask];
+                    if (entry.Pointer == 0) continue;
+                    string owner = "-";
+                    if (entry.Owner != 0) {
+                        int os = (int)((uint)entry.Owner & SlotMask);
+                        owner = os < _slotsUsed && SegmentOf(os)[os & SegmentMask] is { Pointer: not 0 } o
+                            && o.Generation == (uint)(entry.Owner >> 32)
+                            ? $"{TypeNames[o.TypeTag]} #{os}" : $"(gone) #{os}";
+                    }
+                    bool orphan = entry.Owner != 0 && !IsOwnerChainAliveLocked(entry.Owner);
+                    list.Add(new HandleInfo(slot, entry.Generation, TypeNames[entry.TypeTag], entry.Kind == HandleKind.Owned,
+                        owner, entry.Pointer, orphan));
+                }
+            }
+
+            return list;
+        }
+
         /// <summary>The number of slots ever handed out, for tests that assert the table is not growing.</summary>
         internal static int SlotsUsed {
             get {
