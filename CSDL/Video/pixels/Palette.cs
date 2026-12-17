@@ -3,14 +3,11 @@
 
 using CSDL.Extensions;
 namespace CSDL.Video {
-    public class Palette : NativeHandle<PaletteData> {
+    public readonly partial struct Palette {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Pixels.CreatePalette"/>
-        public Palette(int ncolors) {
-            Handle = SDL.CreatePalette(ncolors).LogIfInvalid();
-        }
-
-        internal Palette(NativePtr<PaletteData> ptr, bool ownsHandle = false) : base(ptr, ownsHandle) { }
+        public Palette(int ncolors)
+            : this(SDL.CreatePalette(ncolors).LogIfInvalid(), true) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Pixels.SetPaletteColors"/>
         public bool SetColors(Color[] colors, int firstColor = 0) {
@@ -21,11 +18,6 @@ namespace CSDL.Video {
                 }
             }
 
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Pixels.DestroyPalette"/>
-        protected override void DisposeResource() {
-            SDL.DestroyPalette(Handle);
         }
     }
 }

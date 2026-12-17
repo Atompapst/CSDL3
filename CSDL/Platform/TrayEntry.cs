@@ -5,16 +5,22 @@ using System;
 using CSDL.Extensions;
 
 namespace CSDL {
-    public class TrayEntry : NativeHandle<Opaque.SdlTrayEntry> {
-
-        public TrayEntry(NativePtr<Opaque.SdlTrayEntry> handle, bool ownsHandle) : base(handle, ownsHandle) {
-            Handle = handle;
+    public readonly partial struct TrayEntry {
+        /// <summary>
+        ///     The <see cref="CallbackRegistry"/> key for this entry's click callback.
+        /// </summary>
+        /// <remarks>
+        ///     Derived from the native pointer rather than stored in a field: every copy of this value
+        ///     has to mean the same registration, and <see cref="Dispose"/> needs the key after the
+        ///     handle has already been retired.
+        /// </remarks>
+        internal static string CallbackIdFor(nint entry) {
+            return $"TrayEntry:{entry}";
         }
 
-        private string CallbackId => $"TrayEntry:{Handle.Ptr}";
+        private string CallbackId => CallbackIdFor(Handle.Ptr);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Tray.SetTrayEntryLabel"/>
-        /// <inheritdoc cref="CSDL.Internal.Docs.Tray.GetTrayEntryLabel"/>
         /// <remarks>Reading this gives back <see langword="null"/> for a separator.</remarks>
         public string? Label {
             get => SDL.GetTrayEntryLabel(Handle).ToUtf8String();
@@ -22,14 +28,12 @@ namespace CSDL {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Tray.SetTrayEntryEnabled"/>
-        /// <inheritdoc cref="CSDL.Internal.Docs.Tray.GetTrayEntryEnabled"/>
         public bool Enabled {
             get => SDL.GetTrayEntryEnabled(Handle);
             set => SDL.SetTrayEntryEnabled(Handle, value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Tray.SetTrayEntryChecked"/>
-        /// <inheritdoc cref="CSDL.Internal.Docs.Tray.GetTrayEntryChecked"/>
         /// <remarks>Only meaningful for entries created with <see cref="TrayEntryFlags.Checkbox"/>.</remarks>
         public bool Checked {
             get => SDL.GetTrayEntryChecked(Handle);
@@ -97,11 +101,6 @@ namespace CSDL {
             CallbackRegistry.Unregister<TrayCallback, SDL_TrayCallbackNative>(CallbackId);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Tray.RemoveTrayEntry"/>
-        protected override void DisposeResource() {
-            CallbackRegistry.Unregister<TrayCallback, SDL_TrayCallbackNative>(CallbackId);
-            SDL.RemoveTrayEntry(Handle);
-        }
 
     }
 }

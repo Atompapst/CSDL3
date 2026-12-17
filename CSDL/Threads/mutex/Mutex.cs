@@ -4,11 +4,9 @@
 using CSDL.Extensions;
 namespace CSDL.Threads {
     /// <inheritdoc cref="CSDL.Internal.Docs.Mutex"/>
-    public sealed class Mutex : NativeHandle<Opaque.SdlMutex> {
+    public readonly partial struct Mutex {
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.CreateMutex"/>
-        public Mutex() {
-            Handle = SDL.CreateMutex().ThrowIfInvalid();
-        }
+        public Mutex() : this(SDL.CreateMutex().ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.LockMutex"/>
         public void Lock() {
@@ -46,9 +44,5 @@ namespace CSDL.Threads {
             return false;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.DestroyMutex"/>
-        protected override void DisposeResource() {
-            SDL.DestroyMutex(Handle);
-        }
     }
 }

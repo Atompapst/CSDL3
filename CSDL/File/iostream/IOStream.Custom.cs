@@ -5,9 +5,7 @@ using System;
 using CSDL.Extensions;
 
 namespace CSDL.File {
-    public partial class IOStream {
-        private string? _customCallbackId;
-
+    public readonly partial struct IOStream {
         /// <summary>
         /// Creates an <see cref="IOStream"/> backed by application-provided callbacks, matching
         /// <c>SDL_OpenIO</c>. <paramref name="userData"/> (if any) is handed back to every one of the
@@ -27,19 +25,15 @@ namespace CSDL.File {
             string id = iface.Attach(size, seek, read, write, flush, close, userData, out IntPtr userdataPtr);
 
             try {
-                IOStream stream = new IOStream(SDL.OpenIO(in iface, userdataPtr).ThrowIfInvalid());
-                stream._customCallbackId = id;
-                return stream;
+                NativePtr<Opaque.SdlIOStream> handle = SDL.OpenIO(in iface, userdataPtr).ThrowIfInvalid();
+                // The callbacks were keyed by a Guid because they had to exist before this call. Now
+                // that the stream does, they move onto its pointer - so every copy of the value finds
+                // them, and Dispose still can after the handle is retired.
+                IOStreamInterface.Rehome(id, CallbackIdFor(handle.Ptr));
+                return new IOStream(handle, HandleKind.Owned);
             } catch {
                 IOStreamInterface.Detach(id);
                 throw;
-            }
-        }
-
-        partial void OnCustomIOStreamClosed() {
-            if (_customCallbackId != null) {
-                IOStreamInterface.Detach(_customCallbackId);
-                _customCallbackId = null;
             }
         }
     }

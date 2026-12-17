@@ -33,7 +33,7 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.IsJoystickHaptic"/>
         public static bool IsJoystickHaptic(JoystickDevice joystick) {
-            ArgumentNullException.ThrowIfNull(joystick);
+            joystick.ThrowIfInvalid(nameof(joystick));
             return SDL.IsJoystickHaptic(joystick.Handle);
         }
 
@@ -47,13 +47,13 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.OpenHapticFromJoystick"/>
         public static HapticDevice OpenFromJoystick(JoystickDevice joystick) {
-            ArgumentNullException.ThrowIfNull(joystick);
-            return new HapticDevice(SDL.OpenHapticFromJoystick(joystick.Handle).ThrowIfInvalid());
+            joystick.ThrowIfInvalid(nameof(joystick));
+            return new HapticDevice(SDL.OpenHapticFromJoystick(joystick.Handle).ThrowIfInvalid(), ownsHandle: true);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Haptic.OpenHapticFromMouse"/>
         public static HapticDevice OpenFromMouse() {
-            return new HapticDevice(SDL.OpenHapticFromMouse().ThrowIfInvalid());
+            return new HapticDevice(SDL.OpenHapticFromMouse().ThrowIfInvalid(), ownsHandle: true);
         }
     }
 }

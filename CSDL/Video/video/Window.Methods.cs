@@ -4,50 +4,30 @@
 using System;
 using CSDL.Extensions;
 namespace CSDL.Video {
-    public sealed partial class Window {
+    public readonly partial struct Window {
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.ShowWindow"/>
         public bool Show() {
-            bool ok = SDL.ShowWindow(Handle).LogIfFalse();
-            if (ok) {
-                _flags &= ~WindowFlags.Hidden;
-            }
-            return ok;
+            return SDL.ShowWindow(Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.HideWindow"/>
         public bool Hide() {
-            bool ok = SDL.HideWindow(Handle).LogIfFalse();
-            if (ok) {
-                _flags |= WindowFlags.Hidden;
-            }
-            return ok;
+            return SDL.HideWindow(Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.MaximizeWindow"/>
         public bool Maximize() {
-            bool ok = SDL.MaximizeWindow(Handle).LogIfFalse();
-            if (ok) {
-                _flags |= WindowFlags.Maximized;
-            }
-            return ok;
+            return SDL.MaximizeWindow(Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.MinimizeWindow"/>
         public bool Minimize() {
-            bool ok = SDL.MinimizeWindow(Handle).LogIfFalse();
-            if (ok) {
-                _flags |= WindowFlags.Minimized;
-            }
-            return ok;
+            return SDL.MinimizeWindow(Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.RestoreWindow"/>
         public bool Restore() {
-            bool ok = SDL.RestoreWindow(Handle).LogIfFalse();
-            if (ok) {
-                _flags &= ~(WindowFlags.Maximized | WindowFlags.Minimized);
-            }
-            return ok;
+            return SDL.RestoreWindow(Handle).LogIfFalse();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.RaiseWindow"/>
@@ -56,22 +36,46 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowParent"/>
+        /// <param name="parent">The new parent, or <see langword="default"/> to make this a toplevel window again.</param>
+        /// <remarks>
+        ///     SDL destroys a child together with its parent, so on success this window moves under
+        ///     <paramref name="parent"/> and goes stale with it - and back to no owner when the parent
+        ///     is cleared.
+        /// </remarks>
         public bool SetWindowParent(Window parent) {
-            return SDL.SetWindowParent(Handle, parent.Handle.Ptr).LogIfFalse();
+            NativePtr<CSDL.Opaque.SdlWindow> parentHandle = parent.IsDefault
+                ? NativePtr<CSDL.Opaque.SdlWindow>.Zero
+                : parent.Handle;
+            if (!SDL.SetWindowParent(Handle, parentHandle.Ptr).LogIfFalse()) return false;
+
+            HandleTable.Reparent(_id, parent.IsDefault ? OwnerId.None : parent.AsOwner);
+            return true;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowSurface"/>
-        public Surface? GetWindowSurface() {
-            // SDL invalidates the previous surface when it creates a replacement after a resize.
-            InvalidateWindowSurfaces();
+        /// <remarks>
+        ///     The surface belongs to the window, so it is borrowed rather than owned and dies with the
+        ///     window without being tracked. SDL does replace it behind our back on a resize, though, and
+        ///     that is not a destruction the owner link can see - so a pointer SDL has not handed us
+        ///     before means the old surface is gone, and every handle to it is retired here.
+        /// </remarks>
+        /// <returns>The window's surface, or <see langword="default"/> if this driver has none.</returns>
+        public Surface GetWindowSurface() {
             NativePtr<SurfaceData> s = SDL.GetWindowSurface(Handle);
             if (s.IsNull) {
-                return null;
+                return default;
             }
 
-            Surface surface = new Surface(s);
-            RegisterWindowSurface(surface);
-            return surface;
+            if (!HandleTable.IsInterned(s.Ptr)) {
+                InvalidateWindowSurfaces();
+            }
+
+            return new Surface(s, HandleKind.Borrowed, AsOwner);
+        }
+
+        /// <summary>Retires every handle to a surface this window lent out.</summary>
+        private void InvalidateWindowSurfaces() {
+            HandleTable.InvalidateOwnedBy<SurfaceData>(AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.UpdateWindowSurface"/>
@@ -123,40 +127,78 @@ namespace CSDL.Video {
             set => SDL.SetWindowSurfaceVSync(Handle, value).LogIfFalse();
         }
 
-        private SDL_HitTestNative? _hitTestNative;
-        private string? _hitTestCallbackId;
-
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowHitTest"/>
+        /// <remarks>
+        ///     The delegate that has to stay alive for as long as SDL may call it is kept in
+        ///     <see cref="CallbackRegistry"/> under a key derived from the window pointer, not in a field
+        ///     here. A field would be per copy of the handle, and every copy of a window has to agree on
+        ///     which callback is installed - there is only one window underneath them.
+        /// </remarks>
         public bool SetHitTest(HitTest? callback, IntPtr callbackData = default) {
+            nint window = Handle.Ptr;
+
             if (callback == null) {
                 if (!SDL.SetWindowHitTest(Handle, null!, callbackData).LogIfFalse()) {
                     return false;
                 }
 
-                ClearHitTestRegistration();
+                ClearHitTest(window);
                 return true;
             }
 
             SDL_HitTestNative native = HitTestWrapper.Create(callback);
-            string nextId = $"hittest:{Handle.Ptr}:{Guid.NewGuid():N}";
-            CallbackRegistry.Register(nextId, callback, native);
+            ClearHitTest(window);
+            CallbackRegistry.Register(HitTestId(window), callback, native);
             if (!SDL.SetWindowHitTest(Handle, native, callbackData).LogIfFalse()) {
-                CallbackRegistry.Unregister<HitTest, SDL_HitTestNative>(nextId);
+                ClearHitTest(window);
                 return false;
             }
 
-            ClearHitTestRegistration();
-            _hitTestNative = native;
-            _hitTestCallbackId = nextId;
             return true;
         }
 
-        private void ClearHitTestRegistration() {
-            if (_hitTestCallbackId != null) {
-                CallbackRegistry.Unregister<HitTest, SDL_HitTestNative>(_hitTestCallbackId);
+        private static string HitTestId(nint window) {
+            return $"hittest:{window}";
+        }
+
+        /// <summary>Drops the hit-test delegate installed on this window, if there is one.</summary>
+        private static void ClearHitTest(nint window) {
+            CallbackRegistry.Unregister<HitTest, SDL_HitTestNative>(HitTestId(window));
+        }
+
+        /// <summary>
+        ///     Lets go of everything CSDL attached to a window SDL is about to destroy: its hit-test
+        ///     delegate, its iOS animation callback and the GPU devices that claimed it.
+        /// </summary>
+        private static void Detach(nint window) {
+            ClearHitTest(window);
+            CallbackRegistry.Unregister<iOSAnimationCallback, SDL_iOSAnimationCallbackNative>(Apple.AnimationCallbackIdFor(window));
+            CSDL.GPU.GPUWindowClaims.ReleaseAll(window);
+        }
+
+        /// <summary>
+        ///     <see cref="Detach"/>es every window SDL is about to destroy along with
+        ///     <paramref name="window"/> - its children and popups, at any depth.
+        /// </summary>
+        /// <remarks>
+        ///     Asks SDL rather than the handle table, so windows CSDL never wrapped are covered too.
+        ///     Must run before <c>SDL_DestroyWindow</c>, while the parent links can still be read.
+        /// </remarks>
+        private static void DetachDescendants(nint window) {
+            IntPtr list = SDL.GetWindows(out int count);
+            if (list == IntPtr.Zero) return;
+
+            NativePtr<NativePtr<CSDL.Opaque.SdlWindow>> windows = list;
+            for (int i = 0; i < count; i++) {
+                NativePtr<CSDL.Opaque.SdlWindow> candidate = windows[i];
+                for (NativePtr<CSDL.Opaque.SdlWindow> up = SDL.GetWindowParent(candidate); !up.IsNull; up = SDL.GetWindowParent(up)) {
+                    if (up.Ptr != window) continue;
+                    Detach(candidate.Ptr);
+                    break;
+                }
             }
-            _hitTestCallbackId = null;
-            _hitTestNative = null;
+
+            Memory.Free(list);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.SetWindowShape"/>

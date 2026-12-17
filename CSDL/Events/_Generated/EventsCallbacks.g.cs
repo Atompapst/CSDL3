@@ -29,6 +29,7 @@ namespace CSDL {
     public delegate bool EventFilter(object? userData, ref CSDL.Event @event);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
     internal delegate bool SDL_EventFilterNative(nint userData, nint @event);
 
     internal static class EventFilterWrapper {

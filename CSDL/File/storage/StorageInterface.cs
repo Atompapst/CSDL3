@@ -314,6 +314,31 @@ namespace CSDL.File {
             return id;
         }
 
+        /// <summary>
+        ///     Moves everything <see cref="Attach"/> registered under <paramref name="oldId"/> over to
+        ///     <paramref name="newId"/>.
+        /// </summary>
+        /// <remarks>
+        ///     The ids have to be minted before <c>SDL_OpenStorage</c> runs, because the function
+        ///     pointers they produce go into the interface struct that call reads. Renaming them onto
+        ///     the container's own pointer afterwards is what lets <see cref="Storage"/> be a value
+        ///     type: it finds its callbacks by its pointer instead of carrying a Guid in a field.
+        ///     Renaming a slot that was never registered is a no-op.
+        /// </remarks>
+        internal static void Rehome(string oldId, string newId) {
+            CallbackRegistry.UpdateId<CloseDelegate, CloseNative>(oldId + ":close", newId + ":close");
+            CallbackRegistry.UpdateId<ReadyDelegate, ReadyNative>(oldId + ":ready", newId + ":ready");
+            CallbackRegistry.UpdateId<EnumerateDelegate, EnumerateNative>(oldId + ":enumerate", newId + ":enumerate");
+            CallbackRegistry.UpdateId<InfoDelegate, InfoNative>(oldId + ":info", newId + ":info");
+            CallbackRegistry.UpdateId<ReadFileDelegate, ReadFileNative>(oldId + ":readFile", newId + ":readFile");
+            CallbackRegistry.UpdateId<WriteFileDelegate, WriteFileNative>(oldId + ":writeFile", newId + ":writeFile");
+            CallbackRegistry.UpdateId<MkdirDelegate, MkdirNative>(oldId + ":mkdir", newId + ":mkdir");
+            CallbackRegistry.UpdateId<RemoveDelegate, RemoveNative>(oldId + ":remove", newId + ":remove");
+            CallbackRegistry.UpdateId<RenameDelegate, RenameNative>(oldId + ":rename", newId + ":rename");
+            CallbackRegistry.UpdateId<CopyDelegate, CopyNative>(oldId + ":copy", newId + ":copy");
+            CallbackRegistry.UpdateId<SpaceRemainingDelegate, SpaceRemainingNative>(oldId + ":spaceRemaining", newId + ":spaceRemaining");
+        }
+
         /// <summary>Unregisters everything <see cref="Attach"/> registered under <paramref name="id"/>, freeing the shared userdata GCHandle.</summary>
         internal static void Detach(string id) {
             CallbackRegistry.Unregister<CloseDelegate, CloseNative>(id + ":close");

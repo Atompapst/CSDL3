@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Zlib
 
 namespace CSDL.Video {
-    public partial class Surface {
+    public readonly partial struct Surface {
         /// <inheritdoc cref="CSDL.Internal.Docs.Pixels.MapSurfaceRGB"/>
         public uint MapRGB(byte r, byte g, byte b) {
             return SDL.MapSurfaceRGB(Handle, r, g, b);

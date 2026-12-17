@@ -56,7 +56,7 @@ namespace CSDL {
     public delegate void RequestAndroidPermissionCallback(object? userData, string permission, bool granted);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    internal delegate void SDL_RequestAndroidPermissionCallbackNative(nint userData, nint permission, bool granted);
+    internal delegate void SDL_RequestAndroidPermissionCallbackNative(nint userData, nint permission, [MarshalAs(UnmanagedType.U1)] bool granted);
 
     internal static class RequestAndroidPermissionCallbackWrapper {
         public static SDL_RequestAndroidPermissionCallbackNative Create(RequestAndroidPermissionCallback fn) {
@@ -88,7 +88,7 @@ namespace CSDL {
     public delegate void RequestOpenHarmonyPermissionCallback(object? userData, string permission, bool granted);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    internal delegate void SDL_RequestOpenHarmonyPermissionCallbackNative(nint userData, nint permission, bool granted);
+    internal delegate void SDL_RequestOpenHarmonyPermissionCallbackNative(nint userData, nint permission, [MarshalAs(UnmanagedType.U1)] bool granted);
 
     internal static class RequestOpenHarmonyPermissionCallbackWrapper {
         public static SDL_RequestOpenHarmonyPermissionCallbackNative Create(RequestOpenHarmonyPermissionCallback fn) {
@@ -130,6 +130,7 @@ namespace CSDL {
     public delegate bool WindowsMessageHook(object? userData, nint msg);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
     internal delegate bool SDL_WindowsMessageHookNative(nint userData, nint msg);
 
     internal static class WindowsMessageHookWrapper {
@@ -171,6 +172,7 @@ namespace CSDL {
     public delegate bool X11EventHook(object? userData, nint xevent);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
     internal delegate bool SDL_X11EventHookNative(nint userData, nint xevent);
 
     internal static class X11EventHookWrapper {

@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using CSDL.Properties;
+using CSDL.Extensions;
 
 namespace CSDL {
     /// <summary>
@@ -39,7 +40,7 @@ namespace CSDL {
 
         /// <summary>Makes the dialog modal to <paramref name="window"/>.</summary>
         public void SetWindow(CSDL.Video.Window window) {
-            ArgumentNullException.ThrowIfNull(window);
+            window.ThrowIfInvalid(nameof(window));
             ParentWindow.Set(window.NativePointer);
         }
 

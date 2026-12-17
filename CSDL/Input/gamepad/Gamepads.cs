@@ -136,11 +136,11 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.AddGamepadMappingsFromIO"/>
         public static int AddMappingsFromIO(IOStream source, bool closeIO = false) {
-            ArgumentNullException.ThrowIfNull(source);
+            source.ThrowIfInvalid(nameof(source));
 
             int result = SDL.AddGamepadMappingsFromIO(source.Handle, closeIO).LogIfInvalid(-1);
             if (closeIO) {
-                source.Handle = NativePtr<Opaque.SdlIOStream>.Zero;
+                source.Invalidate();
             }
 
             return result;

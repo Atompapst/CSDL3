@@ -6,11 +6,21 @@ using CSDL.Extensions;
 using CSDL.GPU;
 
 namespace CSDL.Video {
-    public class GPURenderState : NativeHandle<CSDL.Opaque.SdlGPURenderState> {
+    public readonly partial struct GPURenderState {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateGPURenderState"/>
-        public GPURenderState(Renderer renderer, GPUShader fragmentShader, GPUTextureSamplerBinding[]? samplerBindings = null, GPUTexture[]? storageTextures = null, GPUBuffer[]? storageBuffers = null) {
-            ArgumentNullException.ThrowIfNull(renderer);
-            ArgumentNullException.ThrowIfNull(fragmentShader);
+        /// <remarks>
+        ///     The state records <paramref name="renderer"/> as its owner. SDL keeps a pointer to the
+        ///     renderer inside the state and reads through it on every operation, so a state that
+        ///     outlived its renderer would be a use-after-free waiting to happen; naming the owner turns
+        ///     that into an <see cref="ObjectDisposedException"/> instead.
+        /// </remarks>
+        public GPURenderState(Renderer renderer, GPUShader fragmentShader, GPUTextureSamplerBinding[]? samplerBindings = null, GPUTexture[]? storageTextures = null, GPUBuffer[]? storageBuffers = null)
+            : this(Create(renderer, fragmentShader, samplerBindings, storageTextures, storageBuffers),
+                   HandleKind.Owned, renderer.AsOwner) { }
+
+        private static NativePtr<CSDL.Opaque.SdlGPURenderState> Create(Renderer renderer, GPUShader fragmentShader, GPUTextureSamplerBinding[]? samplerBindings, GPUTexture[]? storageTextures, GPUBuffer[]? storageBuffers) {
+            renderer.ThrowIfInvalid(nameof(renderer));
+            fragmentShader.ThrowIfInvalid(nameof(fragmentShader));
 
             samplerBindings ??= Array.Empty<GPUTextureSamplerBinding>();
             IntPtr[] textures = (storageTextures ?? Array.Empty<GPUTexture>()).GetRaw();
@@ -30,7 +40,7 @@ namespace CSDL.Video {
                                 StorageBuffers = (nint)buffersPtr,
                                 Props = default,
                             };
-                            Handle = SDL.CreateGPURenderState(renderer.Handle, in createInfo).ThrowIfInvalid();
+                            return SDL.CreateGPURenderState(renderer.Handle, in createInfo).ThrowIfInvalid();
                         }
                     }
                 }
@@ -56,10 +66,11 @@ namespace CSDL.Video {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetGPURenderStateStorageBuffers"/>
         public bool SetStorageBuffers(GPUBuffer[] buffers) {
             if (buffers == null || buffers.Length == 0) return true;
+            NativePtr<CSDL.Opaque.SdlGPURenderState> handle = Handle;
             bool result = false;
             unsafe {
                 buffers.WithPointers((ptr, count) => {
-                    result = SDL.SetGPURenderStateStorageBuffers(Handle, (int)count, ptr).LogIfFalse();
+                    result = SDL.SetGPURenderStateStorageBuffers(handle, (int)count, ptr).LogIfFalse();
                 });
             }
             return result;
@@ -68,18 +79,15 @@ namespace CSDL.Video {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetGPURenderStateStorageTextures"/>
         public bool SetStorageTextures(GPUTexture[] textures) {
             if (textures == null || textures.Length == 0) return true;
+            NativePtr<CSDL.Opaque.SdlGPURenderState> handle = Handle;
             bool result = false;
             unsafe {
                 textures.WithPointers((ptr, count) => {
-                    result = SDL.SetGPURenderStateStorageTextures(Handle, (int)count, ptr).LogIfFalse();
+                    result = SDL.SetGPURenderStateStorageTextures(handle, (int)count, ptr).LogIfFalse();
                 });
             }
             return result;
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.DestroyGPURenderState"/>
-        protected override void DisposeResource() {
-            SDL.DestroyGPURenderState(Handle);
-        }
     }
 }

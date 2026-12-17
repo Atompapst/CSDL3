@@ -47,7 +47,7 @@ namespace CSDL {
         /// </exception>
         /// <seealso cref="CSDL.Internal.Docs.Main.EnterAppMainCallbacks">EnterAppMainCallbacks</seealso>
         public int Run(string[]? args = null) {
-            using NativeStringArray.Native argv = NativeStringArray.Allocate(args ?? Environment.GetCommandLineArgs());
+            using NativeStringArray.Native argv = NativeStringArray.AllocateNullTerminated(args ?? Environment.GetCommandLineArgs());
 
             RunContext context = new RunContext(this);
             ExceptionDispatchInfo? nativeFailure = null;
@@ -70,6 +70,8 @@ namespace CSDL {
                 // GCHandle - even if the native call above threw before SDL got to invoke the real
                 // AppQuit callback itself.
                 context.EnsureQuit();
+                // SDL_QuitMainCallbacks ran SDL_Quit itself, past Init.Quit; finish what that skipped.
+                CSDL.Init.EndExternalQuit();
             }
 
             nativeFailure?.Throw();
@@ -155,6 +157,14 @@ namespace CSDL {
 
             internal void Quit(nint state, AppResult result) {
                 Complete(result);
+
+                // SDL calls SDL_Quit right after this returns, without going through Init.Quit.
+                ExceptionDispatchInfo? quitFailure = CSDL.Init.BeginExternalQuit();
+                if (quitFailure != null) {
+                    lock (_sync) {
+                        _callbackFailure ??= quitFailure;
+                    }
+                }
             }
 
             internal void EnsureQuit() {

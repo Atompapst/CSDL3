@@ -37,7 +37,7 @@ namespace CSDL {
             ArgumentNullException.ThrowIfNull(mainFunction);
 
             SDL_main_funcNative native = MainFuncWrapper.Create(mainFunction);
-            using NativeStringArray.Native argv = NativeStringArray.Allocate(args);
+            using NativeStringArray.Native argv = NativeStringArray.AllocateNullTerminated(args);
 
             return SDL.RunApp(argv.Count, argv.Ptr, native, IntPtr.Zero);
         }

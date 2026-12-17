@@ -2,15 +2,12 @@
 // SPDX-License-Identifier: Zlib
 
 using System;
-using System.Runtime.InteropServices;
 using System.Text;
 using CSDL.Extensions;
 
 namespace CSDL.Input {
     /// <summary>An opened HID device. Dispose it to close the native handle.</summary>
-    public sealed class HidDevice : NativeHandle<Opaque.SdlHidDevice> {
-        internal HidDevice(NativePtr<Opaque.SdlHidDevice> handle)
-            : base(handle, true) { }
+    public readonly partial struct HidDevice {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Hidapi.hid_get_properties"/>
         /// <remarks>
@@ -80,25 +77,34 @@ namespace CSDL.Input {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Hidapi.hid_get_indexed_string"/>
         public string? GetIndexedString(int index, int maxLength = 256) {
-            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_indexed_string(Handle, index, buffer, length));
+            NativePtr<Opaque.SdlHidDevice> handle = Handle;
+            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_indexed_string(handle, index, buffer, length));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Hidapi.hid_get_manufacturer_string"/>
         public string? GetManufacturerString(int maxLength = 256) {
-            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_manufacturer_string(Handle, buffer, length));
+            NativePtr<Opaque.SdlHidDevice> handle = Handle;
+            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_manufacturer_string(handle, buffer, length));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Hidapi.hid_get_product_string"/>
         public string? GetProductString(int maxLength = 256) {
-            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_product_string(Handle, buffer, length));
+            NativePtr<Opaque.SdlHidDevice> handle = Handle;
+            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_product_string(handle, buffer, length));
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Hidapi.hid_get_serial_number_string"/>
         public string? GetSerialNumberString(int maxLength = 256) {
-            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_serial_number_string(Handle, buffer, length));
+            NativePtr<Opaque.SdlHidDevice> handle = Handle;
+            return GetWideString(maxLength, (buffer, length) => SDL.hid_get_serial_number_string(handle, buffer, length));
         }
 
-        private unsafe string? GetWideString(int maxLength, Func<NativePtr<byte>, nuint, int> getString) {
+        /// <remarks>
+        ///     Takes the native call as a delegate rather than reaching for <see cref="Handle"/> itself:
+        ///     a lambda inside a struct cannot capture <c>this</c>, so the callers resolve the handle
+        ///     into a local first - which also means one table lookup instead of one per attempt.
+        /// </remarks>
+        private static unsafe string? GetWideString(int maxLength, Func<NativePtr<byte>, nuint, int> getString) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxLength);
             int characterSize = OperatingSystem.IsWindows() ? sizeof(char) : sizeof(uint);
             byte[] buffer = new byte[checked(maxLength * characterSize)];
@@ -114,9 +120,5 @@ namespace CSDL.Input {
                 : Encoding.UTF32.GetString(buffer).TrimEnd('\0');
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Hidapi.hid_close"/>
-        protected override void DisposeResource() {
-            SDL.hid_close(Handle).LogIfInvalid(-1);
-        }
     }
 }

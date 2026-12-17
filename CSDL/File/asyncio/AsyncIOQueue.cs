@@ -4,11 +4,9 @@
 using CSDL.Extensions;
 using System;
 namespace CSDL.File {
-    public class AsyncIOQueue : NativeHandle<Opaque.SdlAsyncIOQueue> {
+    public readonly partial struct AsyncIOQueue {
         /// <inheritdoc cref="CSDL.Internal.Docs.Asyncio.CreateAsyncIOQueue"/>
-        public AsyncIOQueue() {
-            Handle = SDL.CreateAsyncIOQueue().ThrowIfInvalid();
-        }
+        public AsyncIOQueue() : this(SDL.CreateAsyncIOQueue().ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Asyncio.GetAsyncIOResult"/>
         public bool GetResult(out AsyncIOOutcome outcome) {
@@ -32,9 +30,5 @@ namespace CSDL.File {
             return SDL.LoadFileAsync(file, queue.Handle, userdata).LogIfFalse();
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Asyncio.DestroyAsyncIOQueue"/>
-        protected override void DisposeResource() {
-            SDL.DestroyAsyncIOQueue(Handle);
-        }
     }
 }

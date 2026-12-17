@@ -4,11 +4,10 @@
 using CSDL.Extensions;
 namespace CSDL.Threads {
     /// <inheritdoc cref="CSDL.Internal.Docs.Mutex"/>
-    public sealed class Semaphore : NativeHandle<Opaque.SdlSemaphore> {
+    public readonly partial struct Semaphore {
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.CreateSemaphore"/>
-        public Semaphore(uint initialValue) {
-            Handle = SDL.CreateSemaphore(initialValue).ThrowIfInvalid();
-        }
+        public Semaphore(uint initialValue)
+            : this(SDL.CreateSemaphore(initialValue).ThrowIfInvalid(), HandleKind.Owned) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.WaitSemaphore"/>
         public void Wait() {
@@ -33,8 +32,5 @@ namespace CSDL.Threads {
         /// <inheritdoc cref="CSDL.Internal.Docs.Mutex.GetSemaphoreValue"/>
         public uint Value => SDL.GetSemaphoreValue(Handle);
 
-        protected override void DisposeResource() {
-            SDL.DestroySemaphore(Handle);
-        }
     }
 }

@@ -1,77 +1,77 @@
-// SPDX-FileCopyrightText: 2026 Christof Ignacy
+﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
 using System;
-using System.Collections.Generic;
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public sealed partial class Window : NativeHandle<CSDL.Opaque.SdlWindow> {
-        private WindowFlags _flags;
-        private readonly List<WeakReference<Internal.InvalidationRegistration>> _children = new List<WeakReference<Internal.InvalidationRegistration>>();
-        private readonly List<WeakReference<Surface>> _windowSurfaces = new List<WeakReference<Surface>>();
-
-        static Window() {
+    public readonly partial struct Window {
+        private static void EnsureVideo() {
             Init.InitSubSystem(InitFlags.Video);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreateWindow"/>
-        public Window(string title, int width, int height, WindowFlags flags = 0) {
-            CreateWindow(title, width, height, flags);
+        public Window(string title, int width, int height, WindowFlags flags = 0)
+            : this(Create(title, width, height, flags), HandleKind.Owned) { }
+
+        private static NativePtr<CSDL.Opaque.SdlWindow> Create(string title, int width, int height, WindowFlags flags) {
+            EnsureVideo();
+            return SDL.CreateWindow(title, width, height, flags).ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreateWindow"/>
-        public Window(string title, Resolution resolution, WindowFlags flags = 0) {
-            ResolutionHelper.ResolutionInfo info = ResolutionHelper.GetResolutionInfo(resolution);
-            CreateWindow(title, info.Width, info.Height, flags);
-        }
+        public Window(string title, Resolution resolution, WindowFlags flags = 0)
+            : this(title, ResolutionHelper.GetResolutionInfo(resolution).Width, ResolutionHelper.GetResolutionInfo(resolution).Height, flags) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreateWindowWithProperties"/>
+        /// <remarks>
+        ///     A window created with a <see cref="WindowCreateProperties.Parent"/> is a child that SDL
+        ///     destroys together with that parent (SDL_DestroyWindow destroys every child first), so
+        ///     the parent is read back after creation and becomes this window's owner.
+        /// </remarks>
         public Window(WindowCreateProperties properties) {
-            CreateWindowWithProperties(properties);
+            NativePtr<CSDL.Opaque.SdlWindow> window = CreateWithProperties(properties);
+            HandleTable.TryFindOwner(SDL.GetWindowParent(window), out OwnerId parent);
+            _id = HandleTable.Acquire(window, HandleKind.Owned, parent);
         }
 
-        internal Window(NativePtr<CSDL.Opaque.SdlWindow> window, bool ownsHandle = false) : base(window, ownsHandle) {
-            if (IsValid) {
-                _flags = SDL.GetWindowFlags(Handle);
-            }
+        private static NativePtr<CSDL.Opaque.SdlWindow> CreateWithProperties(WindowCreateProperties properties) {
+            EnsureVideo();
+            return SDL.CreateWindowWithProperties(properties.Handle).ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreatePopupWindow"/>
-        public Window(Window parent, int offsetX, int offsetY, int width, int height, WindowFlags flags = 0) {
-            CreatePopupWindow(parent, offsetX, offsetY, width, height, flags);
-        }
+        /// <remarks>
+        ///     SDL destroys a popup together with the window it was opened against, so this window names
+        ///     <paramref name="parent"/> as its owner and goes stale with it.
+        /// </remarks>
+        public Window(Window parent, int offsetX, int offsetY, int width, int height, WindowFlags flags = 0)
+            : this(SDL.CreatePopupWindow(parent.Handle, offsetX, offsetY, width, height, flags).ThrowIfInvalid(), HandleKind.Owned, parent.AsOwner) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowFromID"/>
-        internal Window(uint id) : base(SDL.GetWindowFromID(id).ThrowIfInvalid(), false) {
-            _flags = SDL.GetWindowFlags(Handle);
-        }
+        internal Window(uint id)
+            : this(SDL.GetWindowFromID(id).ThrowIfInvalid(), HandleKind.Borrowed) { }
 
         /// <summary>
         /// Resolves a <see cref="WindowID"/> - e.g. one read off an event such as
-        /// <c>WindowEvent.WindowID</c> - back into its <see cref="Window"/>, or <see langword="null"/>
+        /// <c>WindowEvent.WindowID</c> - back into its <see cref="Window"/>, or <see langword="default"/>
         /// if no window with that ID currently exists (it may already have been destroyed).
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowFromID"/>
-        public static Window? FromID(WindowID id) {
-            NativePtr<CSDL.Opaque.SdlWindow> ptr = SDL.GetWindowFromID(id).LogIfInvalid();
-            return ptr.IsNull ? null : new Window(ptr);
+        public static Window FromID(WindowID id) {
+            EnsureVideo();
+            return new Window(SDL.GetWindowFromID(id).LogIfInvalid());
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowFlags"/>
-        public WindowFlags Flags => GetWindowFlags();
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowFlags"/>
-        private WindowFlags GetWindowFlags() {
-            _flags = SDL.GetWindowFlags(Handle);
-            return _flags;
-        }
+        public WindowFlags Flags => SDL.GetWindowFlags(Handle);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetGrabbedWindow"/>
-        public static Window? GrabbedWindow {
+        /// <returns>The window with input grab, or <see langword="default"/> if no window has it.</returns>
+        public static Window GrabbedWindow {
             get {
-                IntPtr ptr = SDL.GetGrabbedWindow();
-                return ptr == IntPtr.Zero ? null : new Window(ptr);
+                EnsureVideo();
+                return new Window(SDL.GetGrabbedWindow());
             }
         }
 
@@ -80,29 +80,10 @@ namespace CSDL.Video {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreateWindowAndRenderer"/>
         public static void CreateWindowAndRenderer(string title, int width, int height, WindowFlags flags, out Window window, out Renderer renderer) {
+            EnsureVideo();
             SDL.CreateWindowAndRenderer(title, width, height, flags, out NativePtr<CSDL.Opaque.SdlWindow> windowPtr, out NativePtr<CSDL.Opaque.SdlRenderer> rendererPtr).ThrowIfFalse();
-            window = new Window(windowPtr, true);
-            renderer = new Renderer(rendererPtr, true);
-            window.RegisterChild(renderer.Invalidation);
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreateWindow"/>
-        private void CreateWindow(string title, int width, int height, WindowFlags flags) {
-            Handle = SDL.CreateWindow(title, width, height, flags).ThrowIfInvalid();
-            _flags = SDL.GetWindowFlags(Handle);
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreatePopupWindow"/>
-        private void CreatePopupWindow(Window parent, int offsetX, int offsetY, int width, int height, WindowFlags flags = 0) {
-            Handle = SDL.CreatePopupWindow(parent.Handle, offsetX, offsetY, width, height, flags).ThrowIfInvalid();
-            _flags = SDL.GetWindowFlags(Handle);
-            parent.RegisterChild(Invalidation);
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Video.CreateWindowWithProperties"/>
-        private void CreateWindowWithProperties(WindowCreateProperties properties) {
-            Handle = SDL.CreateWindowWithProperties(properties.Handle).ThrowIfInvalid();
-            _flags = SDL.GetWindowFlags(Handle);
+            window = new Window(windowPtr, HandleKind.Owned);
+            renderer = new Renderer(rendererPtr, HandleKind.Owned, window.AsOwner, outlivesWindow: true);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindowICCProfile"/>
@@ -117,6 +98,7 @@ namespace CSDL.Video {
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GetWindows"/>
         private static Window[] GetWindows() {
+            EnsureVideo();
             IntPtr ptr = SDL.GetWindows(out int count);
             if (ptr == IntPtr.Zero) {
                 Error.LogError(nameof(GetWindows));
@@ -130,48 +112,6 @@ namespace CSDL.Video {
             }
             Memory.Free(ptr);
             return result;
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Video.DestroyWindow"/>
-        protected override void DisposeResource() {
-            ClearHitTestRegistration();
-            SDL.DestroyWindow(Handle);
-            InvalidateWindowSurfaces();
-            InvalidateChildren();
-            _flags = 0;
-        }
-
-        protected override void InvalidateResource() {
-            ClearHitTestRegistration();
-            InvalidateWindowSurfaces();
-            InvalidateChildren();
-            _flags = 0;
-        }
-
-        internal void RegisterChild(Internal.InvalidationRegistration child) {
-            _children.Add(new WeakReference<Internal.InvalidationRegistration>(child));
-        }
-
-        private void InvalidateChildren() {
-            foreach (WeakReference<Internal.InvalidationRegistration> child in _children) {
-                if (child.TryGetTarget(out Internal.InvalidationRegistration? target)) {
-                    target.Invalidate();
-                }
-            }
-            _children.Clear();
-        }
-
-        private void RegisterWindowSurface(Surface surface) {
-            _windowSurfaces.Add(new WeakReference<Surface>(surface));
-        }
-
-        private void InvalidateWindowSurfaces() {
-            foreach (WeakReference<Surface> surface in _windowSurfaces) {
-                if (surface.TryGetTarget(out Surface? target)) {
-                    target.Invalidate();
-                }
-            }
-            _windowSurfaces.Clear();
         }
     }
 }

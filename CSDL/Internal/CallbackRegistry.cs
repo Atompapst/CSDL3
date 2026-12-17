@@ -111,6 +111,25 @@ namespace CSDL {
             return true;
         }
 
+        /// <summary>
+        ///     Removes every callback of the given delegate types whose id starts with
+        ///     <paramref name="prefix"/>, e.g. after SDL dropped them all on subsystem teardown.
+        /// </summary>
+        /// <returns>The number of callbacks removed.</returns>
+        public static int UnregisterByPrefix<TPublic, TNative>(string prefix)
+            where TPublic : Delegate
+            where TNative : Delegate {
+            if (string.IsNullOrEmpty(prefix))
+                throw new ArgumentException("Prefix must not be null or empty.", nameof(prefix));
+
+            int removed = 0;
+            foreach (string id in Callbacks.Keys) {
+                if (id.StartsWith(prefix, StringComparison.Ordinal) && Unregister<TPublic, TNative>(id))
+                    removed++;
+            }
+            return removed;
+        }
+
         /// <summary>Removes the singleton callback registered for the given native delegate type.</summary>
         public static bool UnregisterSingle<TPublic, TNative>()
             where TPublic : Delegate

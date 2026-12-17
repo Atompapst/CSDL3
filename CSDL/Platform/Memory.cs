@@ -16,7 +16,7 @@ namespace CSDL {
         public static NativePtr<IntPtr> Malloc(nuint size) {
             IntPtr pointer = SDL.malloc(size);
             if (pointer == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(Malloc));
+                Error.Throw(nameof(Malloc));
             }
             return new NativePtr<IntPtr>(pointer);
         }
@@ -25,7 +25,7 @@ namespace CSDL {
         public static NativePtr<IntPtr> Calloc(nuint nmemb, nuint size) {
             IntPtr pointer = SDL.calloc(nmemb, size);
             if (pointer == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(Calloc));
+                Error.Throw(nameof(Calloc));
             }
             return new NativePtr<IntPtr>(pointer);
         }
@@ -34,7 +34,7 @@ namespace CSDL {
         public static NativePtr<IntPtr> AlignedAlloc(UIntPtr alignment, UIntPtr size) {
             IntPtr pointer = SDL.aligned_alloc(alignment, size);
             if (pointer == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(AlignedAlloc));
+                Error.Throw(nameof(AlignedAlloc));
             }
             return new NativePtr<IntPtr>(pointer);
         }
@@ -43,7 +43,7 @@ namespace CSDL {
         public static NativePtr<IntPtr> Realloc(IntPtr mem, nuint size) {
             IntPtr pointer = SDL.realloc(mem, size);
             if (pointer == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(Realloc));
+                Error.Throw(nameof(Realloc));
             }
             return new NativePtr<IntPtr>(pointer);
         }
@@ -64,7 +64,7 @@ namespace CSDL {
         public static NativePtr<T> CallocArray<T>(int count) where T : unmanaged {
             IntPtr ptr = SDL.calloc((nuint)count, (nuint)sizeof(T));
             if (ptr == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(CallocArray));
+                Error.Throw(nameof(CallocArray));
             }
             return new NativePtr<T>(ptr);
         }
@@ -77,7 +77,7 @@ namespace CSDL {
         public static NativePtr<T> MallocArray<T>(int count) where T : unmanaged {
             IntPtr ptr = SDL.malloc((nuint)(count * sizeof(T)));
             if (ptr == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(MallocArray));
+                Error.Throw(nameof(MallocArray));
             }
             return new NativePtr<T>(ptr);
         }
@@ -89,7 +89,7 @@ namespace CSDL {
         public static NativePtr<T> Malloc<T>() where T : unmanaged {
             IntPtr ptr = SDL.malloc((nuint)sizeof(T));
             if (ptr == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(Malloc));
+                Error.Throw(nameof(Malloc));
             }
             return new NativePtr<T>(ptr);
         }
@@ -101,7 +101,7 @@ namespace CSDL {
         public static NativePtr<T> Calloc<T>() where T : unmanaged {
             IntPtr ptr = SDL.calloc(1, (nuint)sizeof(T));
             if (ptr == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(Calloc));
+                Error.Throw(nameof(Calloc));
             }
             return new NativePtr<T>(ptr);
         }
@@ -115,7 +115,7 @@ namespace CSDL {
         public static NativePtr<T> ReallocArray<T>(NativePtr<T> ptr, int count) where T : unmanaged {
             IntPtr newPtr = SDL.realloc(ptr.Ptr, (nuint)(count * sizeof(T)));
             if (newPtr == IntPtr.Zero) {
-                Error.ThrowIfError(nameof(ReallocArray));
+                Error.Throw(nameof(ReallocArray));
             }
             return new NativePtr<T>(newPtr);
         }

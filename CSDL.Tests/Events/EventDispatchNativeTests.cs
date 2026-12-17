@@ -1,4 +1,3 @@
-using System;
 using CSDL3.Tests.TestSupport;
 using Sdl = CSDL;
 

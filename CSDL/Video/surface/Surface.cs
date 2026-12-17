@@ -6,23 +6,19 @@ using CSDL.Extensions;
 using CSDL.File;
 
 namespace CSDL.Video {
-    public partial class Surface : NativeHandle<SurfaceData> {
-        public Surface(int width, int height, PixelFormat format) {
-            CreateSurface(width, height, format);
-        }
+    public readonly partial struct Surface {
+        /// <inheritdoc cref="CSDL.Internal.Docs.Surface.CreateSurface"/>
+        public Surface(int width, int height, PixelFormat format)
+            : this(SDL.CreateSurface(width, height, format).LogIfInvalid(), true) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.CreateSurfaceFrom"/>
         /// <remarks>
         ///     No copy is made of <paramref name="pixels"/>: the caller owns that memory and must keep it
         ///     alive until this surface has been disposed.
         /// </remarks>
-        public Surface(int width, int height, PixelFormat format, IntPtr pixels, int pitch) {
-            CreateSurfaceFrom(width, height, format, pixels, pitch);
-        }
+        public Surface(int width, int height, PixelFormat format, IntPtr pixels, int pitch)
+            : this(SDL.CreateSurfaceFrom(width, height, format, pixels, pitch).LogIfInvalid(), true) { }
 
-        internal Surface(NativePtr<SurfaceData> canvas, bool ownsHandle = false) : base(canvas, ownsHandle) {
-            Handle = canvas;
-        }
         
         /// <inheritdoc cref="CSDL.Video.SurfaceData.W"/>
         public int Width => Ref.W;
@@ -75,7 +71,8 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.GetSurfacePalette"/>
-        public Palette? Palette {
+        /// <remarks><see langword="default"/> means the surface has no palette; setting it removes one.</remarks>
+        public Palette Palette {
             get => GetPalette();
             set => SetPalette(value);
         }
@@ -107,16 +104,6 @@ namespace CSDL.Video {
         ///     Gets the size of the surface in pixels.
         /// </summary>
         public Point Size => new Point(Width, Height);
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Surface.CreateSurface"/>
-        private void CreateSurface(int width, int height, PixelFormat format) {
-            Handle = SDL.CreateSurface(width, height, format).LogIfInvalid();
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Surface.CreateSurfaceFrom"/>
-        private void CreateSurfaceFrom(int width, int height, PixelFormat format, IntPtr pixels, int pitch) {
-            Handle = SDL.CreateSurfaceFrom(width, height, format, pixels, pitch).LogIfInvalid();
-        }
 
         /// <inheritdoc cref="CSDL.Video.Macros.Mustlock"/>
         private bool MustLock() {
@@ -219,6 +206,12 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.GetSurfaceImages"/>
+        /// <remarks>
+        ///     The first entry is this surface. The alternates SDL keeps a reference to, and frees
+        ///     with this surface or in <see cref="RemoveAlternateImages"/>, so one CSDL does not know
+        ///     yet is registered under this surface and goes stale at either point. An alternate you
+        ///     added from a handle of your own stays that handle.
+        /// </remarks>
         public Surface[] GetAlternateImages() {
             IntPtr ptr = SDL.GetSurfaceImages(Handle, out int count);
             if (ptr == IntPtr.Zero) {
@@ -229,15 +222,20 @@ namespace CSDL.Video {
             NativePtr<NativePtr<SurfaceData>> images = ptr;
             Surface[] result = new Surface[count];
             for (int i = 0; i < count; i++) {
-                result[i] = new Surface(images[i]);
+                result[i] = new Surface(images[i], HandleKind.Borrowed, i == 0 ? OwnerId.None : AsOwner);
             }
             Memory.Free(ptr);
             return result;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.RemoveSurfaceAlternateImages"/>
+        /// <remarks>
+        ///     Retires the handles <see cref="GetAlternateImages"/> registered under this surface: SDL
+        ///     drops its references here, which frees every alternate nobody else holds.
+        /// </remarks>
         public void RemoveAlternateImages() {
             SDL.RemoveSurfaceAlternateImages(Handle);
+            HandleTable.InvalidateOwnedBy<SurfaceData>(AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.SurfaceHasColorKey"/>
@@ -255,21 +253,38 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.SetSurfacePalette"/>
-        public bool SetPalette(Palette? palette) {
-            return SDL.SetSurfacePalette(Handle, palette?.Handle ?? NativePtr<PaletteData>.Zero).LogIfFalse();
+        /// <remarks>
+        ///     SDL releases this surface's reference to the palette it replaces, and frees it if that
+        ///     was the last one (SDL_surface.c SDL_SetSurfacePalette). A handle to such a palette - one
+        ///     from <see cref="CreatePalette"/>, say - goes stale here instead of pointing at freed
+        ///     memory. A palette someone else still holds is left alone.
+        /// </remarks>
+        public bool SetPalette(Palette palette) {
+            NativePtr<SurfaceData> surface = Handle;
+            NativePtr<PaletteData> replacement = CSDL.Video.Palette.HandleOrZero(palette);
+
+            NativePtr<PaletteData> previous = SDL.GetSurfacePalette(surface);
+            bool previousDies = !previous.IsNull && previous != replacement && previous.AsRef().Refcount == 1;
+
+            if (!SDL.SetSurfacePalette(surface, replacement).LogIfFalse()) return false;
+
+            if (previousDies && HandleTable.TryFind(previous, out HandleId<PaletteData> stale)) {
+                HandleTable.Invalidate(stale);
+            }
+
+            return true;
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.GetSurfacePalette"/>
-        private Palette? GetPalette() {
-            NativePtr<PaletteData> palette = SDL.GetSurfacePalette(Handle);
-            return palette.IsNull ? null : new Palette(palette);
+        private Palette GetPalette() {
+            return new Palette(SDL.GetSurfacePalette(Handle), owner: AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.CreateSurfacePalette"/>
         public Palette CreatePalette() {
             // SDL keeps a reference of its own and frees the palette with the surface, so the wrapper
             // returned here deliberately doesn't own the handle.
-            return new Palette(SDL.CreateSurfacePalette(Handle).ThrowIfInvalid());
+            return new Palette(SDL.CreateSurfacePalette(Handle).ThrowIfInvalid(), owner: AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.GetSurfaceProperties"/>
@@ -324,7 +339,7 @@ namespace CSDL.Video {
         // SDL closes a stream passed with closeio=true, so prevent IOStream.Dispose from closing it again.
         private static bool CompleteStreamSave(IOStream destination, bool closeAfter, CBool result) {
             if (closeAfter) {
-                destination.Handle = NativePtr<CSDL.Opaque.SdlIOStream>.Zero;
+                destination.Invalidate();
             }
 
             return result.LogIfFalse();
@@ -368,8 +383,8 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.ConvertSurfaceAndColorspace"/>
-        public Surface Convert(PixelFormat format, Colorspace colorspace, Palette? palette = null, PropertiesID properties = default) {
-            NativePtr<SurfaceData> surface = SDL.ConvertSurfaceAndColorspace(Handle, format, palette?.Handle ?? NativePtr<PaletteData>.Zero, colorspace, properties).LogIfInvalid();
+        public Surface Convert(PixelFormat format, Colorspace colorspace, Palette palette = default, PropertiesID properties = default) {
+            NativePtr<SurfaceData> surface = SDL.ConvertSurfaceAndColorspace(Handle, format, CSDL.Video.Palette.HandleOrZero(palette), colorspace, properties).LogIfInvalid();
             return new Surface(surface, true);
         }
 
@@ -434,9 +449,5 @@ namespace CSDL.Video {
             return SDL.FillSurfaceRects(Handle, rects, rects.Length, color).LogIfFalse();
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Surface.DestroySurface"/>
-        protected override void DisposeResource() {
-            SDL.DestroySurface(Handle);
-        }
     }
 }

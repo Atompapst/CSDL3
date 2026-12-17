@@ -3,8 +3,8 @@
 
 using CSDL.Extensions;
 namespace CSDL.Input {
-    public sealed class SensorDevice : NativeHandle<Opaque.SdlSensor> {
-        static SensorDevice() {
+    public readonly partial struct SensorDevice {
+        private static void EnsureSubsystem() {
             Init.InitSubSystem(InitFlags.Sensor);
         }
 
@@ -23,21 +23,21 @@ namespace CSDL.Input {
         public uint Properties => SDL.GetSensorProperties(Handle);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Sensor.OpenSensor"/>
-        public SensorDevice(SensorID instanceID) {
-            Handle = SDL.OpenSensor(instanceID).ThrowIfInvalid();
-        }
+        public SensorDevice(SensorID instanceID) : this(Open(instanceID), HandleKind.Owned) { }
 
-        internal SensorDevice(NativePtr<Opaque.SdlSensor> handle, bool ownsHandle = false)
-            : base(handle, ownsHandle) { }
+        private static NativePtr<Opaque.SdlSensor> Open(SensorID instanceID) {
+            EnsureSubsystem();
+            return SDL.OpenSensor(instanceID).ThrowIfInvalid();
+        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Sensor.GetSensorFromID"/>
         /// <remarks>
         /// The sensor is still owned by whoever opened it, so disposing the returned wrapper does
         /// not close it.
         /// </remarks>
-        public static SensorDevice? FromID(SensorID instanceID) {
-            NativePtr<Opaque.SdlSensor> sensor = SDL.GetSensorFromID(instanceID);
-            return sensor.IsNull ? null : new SensorDevice(sensor, false);
+        public static SensorDevice FromID(SensorID instanceID) {
+            EnsureSubsystem();
+            return new SensorDevice(SDL.GetSensorFromID(instanceID), HandleKind.Borrowed);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Sensor.GetSensorData"/>
@@ -51,10 +51,6 @@ namespace CSDL.Input {
             return SDL.GetSensorName(Handle).ToUtf8StringOrLog() ?? "Unknown Sensor";
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Sensor.CloseSensor"/>
-        protected override void DisposeResource() {
-            SDL.CloseSensor(Handle);
-        }
 
         public override string ToString() {
             return $"{Name} (ID: {Id}, Type: {Type})";

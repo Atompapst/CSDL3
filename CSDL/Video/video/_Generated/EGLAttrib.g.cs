@@ -14,9 +14,9 @@ namespace CSDL.Video {
     /// </summary>
     /// <since>This datatype is available since SDL 3.2.0</since>
     /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EGLAttrib">SDL_EGLAttrib</seealso></SDLWiki>
-    public readonly record struct EGLAttrib(int Value) {
-        public static implicit operator int(EGLAttrib id) => id.Value;
-        public static implicit operator EGLAttrib(int value) => new(value);
+    public readonly record struct EGLAttrib(nint Value) {
+        public static implicit operator nint(EGLAttrib id) => id.Value;
+        public static implicit operator EGLAttrib(nint value) => new(value);
         public override string ToString() => Value.ToString();
     }
 }

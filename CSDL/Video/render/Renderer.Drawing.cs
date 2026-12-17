@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public partial class Renderer {
+    public readonly partial struct Renderer {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderFillRect"/>
         public bool RenderFillRect(FRect rect) {
             return SDL.RenderFillRect(Handle, in rect).LogIfFalse();
@@ -66,7 +66,7 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderGeometry"/>
-        public bool RenderGeometry(Texture? texture, Vertex[] vertices, int[]? indices = null) {
+        public bool RenderGeometry(Texture texture, Vertex[] vertices, int[]? indices = null) {
             if (vertices == null || vertices.Length == 0) return true;
 
             int numIndices = indices?.Length ?? 0;
@@ -74,7 +74,7 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderGeometry"/>
-        public bool RenderGeometry(Texture? texture, Vertex[] vertices, int numVertices, int[]? indices = null, int numIndices = 0) {
+        public bool RenderGeometry(Texture texture, Vertex[] vertices, int numVertices, int[]? indices = null, int numIndices = 0) {
             ArgumentNullException.ThrowIfNull(vertices);
             ArgumentOutOfRangeException.ThrowIfNegative(numVertices);
             ArgumentOutOfRangeException.ThrowIfNegative(numIndices);
@@ -92,17 +92,17 @@ namespace CSDL.Video {
                 fixed (Vertex* v = vertices) {
                     if (indices != null && numIndices > 0) {
                         fixed (int* i = indices) {
-                            return SDL.RenderGeometry(Handle, texture?.Handle ?? IntPtr.Zero, v, numVertices, i, numIndices).LogIfFalse();
+                            return SDL.RenderGeometry(Handle, Texture.HandleOrZero(texture), v, numVertices, i, numIndices).LogIfFalse();
                         }
                     } else {
-                        return SDL.RenderGeometry(Handle, texture?.Handle ?? IntPtr.Zero, v, numVertices, null, 0).LogIfFalse();
+                        return SDL.RenderGeometry(Handle, Texture.HandleOrZero(texture), v, numVertices, null, 0).LogIfFalse();
                     }
                 }
             }
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderGeometryRaw"/>
-        public bool RenderGeometryRaw(Texture? gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, byte[]? indices = null, int numIndices = 0, int sizeIndices = 4) {
+        public bool RenderGeometryRaw(Texture gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, byte[]? indices = null, int numIndices = 0, int sizeIndices = 4) {
             ValidateRawGeometryInput(xy, xyStride, colors, colorStride, uv, uvStride, numVertices);
             ValidateIndexBuffer(indices, numIndices, sizeIndices);
             if (numVertices == 0) return true;
@@ -114,7 +114,7 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderGeometryRaw"/>
-        public bool RenderGeometryRaw(Texture? gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, short[] indices, int numIndices) {
+        public bool RenderGeometryRaw(Texture gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, short[] indices, int numIndices) {
             ValidateRawGeometryInput(xy, xyStride, colors, colorStride, uv, uvStride, numVertices);
             ValidateIndexBuffer(indices, numIndices, sizeof(short));
             if (numVertices == 0) return true;
@@ -126,7 +126,7 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderGeometryRaw"/>
-        public bool RenderGeometryRaw(Texture? gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, int[]? indices = null, int numIndices = 0) {
+        public bool RenderGeometryRaw(Texture gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, int[]? indices = null, int numIndices = 0) {
             ValidateRawGeometryInput(xy, xyStride, colors, colorStride, uv, uvStride, numVertices);
             ValidateIndexBuffer(indices, numIndices, sizeof(int));
             if (numVertices == 0) return true;
@@ -143,12 +143,12 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.RenderGeometryRaw"/>
-        private bool RenderGeometryRawCore(Texture? gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, IntPtr pIndices, int numIndices, int sizeIndices) {
+        private bool RenderGeometryRawCore(Texture gpuTexture, float[] xy, int xyStride, FColor[] colors, int colorStride, float[] uv, int uvStride, int numVertices, IntPtr pIndices, int numIndices, int sizeIndices) {
             unsafe {
                 fixed (float* f = xy) {
                     fixed (FColor* c = colors) {
                         fixed (float* u = uv) {
-                            return SDL.RenderGeometryRaw(Handle.Ptr, gpuTexture?.Handle.Ptr ?? IntPtr.Zero, f, xyStride, c, colorStride, u, uvStride, numVertices, pIndices, numIndices, sizeIndices).LogIfFalse();
+                            return SDL.RenderGeometryRaw(Handle.Ptr, Texture.HandleOrZero(gpuTexture).Ptr, f, xyStride, c, colorStride, u, uvStride, numVertices, pIndices, numIndices, sizeIndices).LogIfFalse();
                         }
                     }
                 }

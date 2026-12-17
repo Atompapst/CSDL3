@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
-using System.Threading;
 using Sdl = CSDL;
 using CSDL3.Tests.TestSupport;
 

@@ -4,8 +4,8 @@
 using System;
 using CSDL.Extensions;
 namespace CSDL.Input {
-    public sealed class GamepadDevice : NativeHandle<Opaque.SdlGamepad> {
-        static GamepadDevice() {
+    public readonly partial struct GamepadDevice {
+        private static void EnsureSubsystem() {
             Init.InitSubSystem(InitFlags.Gamepad);
         }
 
@@ -61,13 +61,11 @@ namespace CSDL.Input {
         public uint Properties => GetProperties();
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.OpenGamepad"/>
-        public GamepadDevice(uint id) {
-            Handle = SDL.OpenGamepad(id).ThrowIfInvalid();
-        }
+        public GamepadDevice(uint id) : this(Open(id), HandleKind.Owned) { }
 
-        internal GamepadDevice(NativePtr<Opaque.SdlGamepad> handle, bool ownsHandle = false)
-            : base(handle, ownsHandle) {
-            handle.ThrowIfInvalid();
+        private static NativePtr<Opaque.SdlGamepad> Open(uint id) {
+            EnsureSubsystem();
+            return SDL.OpenGamepad(id).ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.GetGamepadFromID"/>
@@ -75,9 +73,9 @@ namespace CSDL.Input {
         /// The gamepad is still owned by whoever opened it, so disposing the returned wrapper does
         /// not close it.
         /// </remarks>
-        public static GamepadDevice? FromID(JoystickID instanceID) {
-            NativePtr<Opaque.SdlGamepad> gamepad = SDL.GetGamepadFromID(instanceID);
-            return gamepad.IsNull ? null : new GamepadDevice(gamepad, false);
+        public static GamepadDevice FromID(JoystickID instanceID) {
+            EnsureSubsystem();
+            return new GamepadDevice(SDL.GetGamepadFromID(instanceID), HandleKind.Borrowed);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.GetGamepadFromPlayerIndex"/>
@@ -85,9 +83,9 @@ namespace CSDL.Input {
         /// The gamepad is still owned by whoever opened it, so disposing the returned wrapper does
         /// not close it.
         /// </remarks>
-        public static GamepadDevice? FromPlayerIndex(int playerIndex) {
-            NativePtr<Opaque.SdlGamepad> gamepad = SDL.GetGamepadFromPlayerIndex(playerIndex);
-            return gamepad.IsNull ? null : new GamepadDevice(gamepad, false);
+        public static GamepadDevice FromPlayerIndex(int playerIndex) {
+            EnsureSubsystem();
+            return new GamepadDevice(SDL.GetGamepadFromPlayerIndex(playerIndex), HandleKind.Borrowed);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.GetGamepadPowerInfo"/>
@@ -234,9 +232,12 @@ namespace CSDL.Input {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.GetGamepadJoystick"/>
-        public JoystickDevice? GetJoystick() {
-            NativePtr<Opaque.SdlJoystick> ptr = SDL.GetGamepadJoystick(Handle);
-            return ptr.IsNull ? null : new JoystickDevice(ptr, false);
+        /// <returns>
+        ///     The underlying joystick as a borrowed view - it belongs to the gamepad - or
+        ///     <see langword="default"/> if there is none.
+        /// </returns>
+        public JoystickDevice GetJoystick() {
+            return new JoystickDevice(SDL.GetGamepadJoystick(Handle), HandleKind.Borrowed, _id.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.GetGamepadID"/>
@@ -324,10 +325,6 @@ namespace CSDL.Input {
             return SDL.GetGamepadProperties(Handle);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Gamepad.CloseGamepad"/>
-        protected override void DisposeResource() {
-            SDL.CloseGamepad(Handle);
-        }
 
         public override string ToString() {
             return $"{Name} (ID: {Id}, Type: {Type}, Player: {PlayerIndex})";

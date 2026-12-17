@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace CSDL.Extensions {
     internal static class IntPtrExtensions {
         /// <summary>
-        ///     Throws via <see cref="Error.ThrowIfError"/> if the pointer is <see cref="IntPtr.Zero"/>.
+        ///     Throws via <see cref="Error.Throw"/> if the pointer is <see cref="IntPtr.Zero"/>.
         /// </summary>
         /// <remarks>
         ///     For raw <see cref="IntPtr"/> results from SDL calls that don't go through the
@@ -16,7 +16,7 @@ namespace CSDL.Extensions {
         /// </remarks>
         internal static IntPtr ThrowIfInvalid(this IntPtr ptr, [CallerArgumentExpression(nameof(ptr))] string? operation = null) {
             if (ptr == IntPtr.Zero) {
-                Error.ThrowIfError(operation ?? "SDL operation");
+                Error.Throw(operation ?? "SDL operation");
             }
 
             return ptr;

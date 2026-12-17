@@ -30,7 +30,10 @@ namespace CSDL.Properties {
             (IntPtr functionPtr, IntPtr userdataPtr) cb = CallbackRegistry.Register(id, registeredCallback, native, userdata);
 
             CBool ok = SDL.SetPointerPropertyWithCleanup(handle, name, value, native, cb.userdataPtr);
-            if (!ok) {
+            // On failure SDL has already run the cleanup (which unregistered itself). For a zero
+            // value SDL up to 3.4 runs the cleanup right away too, but newer SDL only clears the
+            // property and never calls it - so drop the registration here; a second Unregister is a no-op.
+            if (!ok || value == nint.Zero) {
                 CallbackRegistry.Unregister<CleanupPropertyCallback, SDL_CleanupPropertyCallbackNative>(id);
             }
             return ok.LogIfFalse();

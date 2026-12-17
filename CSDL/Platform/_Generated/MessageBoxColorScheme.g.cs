@@ -16,6 +16,14 @@ namespace CSDL {
     /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_MessageBoxColorScheme">SDL_MessageBoxColorScheme</seealso></SDLWiki>
     [StructLayout(LayoutKind.Sequential)]
     public partial struct MessageBoxColorScheme {
-        public CSDL.MessageBoxColor Colors;
+        public ColorsArray Colors;
+
+        /// <summary>
+        /// <para>The 5 elements of <see cref="Colors"/>.</para>
+        /// </summary>
+        [System.Runtime.CompilerServices.InlineArray(5)]
+        public struct ColorsArray {
+            private CSDL.MessageBoxColor _element0;
+        }
     }
 }
