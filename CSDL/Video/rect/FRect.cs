@@ -30,6 +30,7 @@ namespace CSDL.Video {
 
         public static FRect One => new FRect(0, 0, 1, 1);
         public FPoint Position => new FPoint(X, Y);
+        public FPoint Size => new FPoint(W, H);
 
         /// <summary>
         /// Clips <paramref name="line"/> to this rect, writing the clipped segment to
