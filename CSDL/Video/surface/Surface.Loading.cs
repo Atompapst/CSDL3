@@ -5,7 +5,7 @@ using CSDL.Extensions;
 using CSDL.File;
 
 namespace CSDL.Video {
-    public partial class Surface {
+    public readonly partial struct Surface {
         /// <inheritdoc cref="CSDL.Internal.Docs.Surface.LoadSurface"/>
         public static Surface Load(string file) {
             return new Surface(SDL.LoadSurface(file).ThrowIfInvalid(), true);
@@ -50,7 +50,7 @@ namespace CSDL.Video {
         // from closing it a second time before the null check throws.
         private static Surface CompleteStreamLoad(IOStream source, bool closeAfter, NativePtr<SurfaceData> result, string operation) {
             if (closeAfter) {
-                source.Handle = NativePtr<CSDL.Opaque.SdlIOStream>.Zero;
+                source.Invalidate();
             }
 
             return new Surface(result.ThrowIfInvalid(operation), true);

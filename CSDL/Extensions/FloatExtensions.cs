@@ -5,12 +5,12 @@ using System.Runtime.CompilerServices;
 namespace CSDL.Extensions {
     internal static class FloatExtensions {
         /// <summary>
-        ///     Throws via <see cref="Error.ThrowIfError"/> if the value is the SDL failure sentinel
+        ///     Throws via <see cref="Error.Throw"/> if the value is the SDL failure sentinel
         ///     (-1.0f).
         /// </summary>
         internal static float ThrowIfInvalid(this float value, float check, [CallerArgumentExpression(nameof(value))] string? operation = null) {
             if (value == check) {
-                Error.ThrowIfError(operation ?? "SDL operation");
+                Error.Throw(operation ?? "SDL operation");
             }
 
             return value;

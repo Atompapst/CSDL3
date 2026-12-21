@@ -24,12 +24,8 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GL_GetCurrentWindow"/>
-        public static Window? CurrentWindow {
-            get {
-                NativePtr<CSDL.Opaque.SdlWindow> window = SDL.GL_GetCurrentWindow().LogIfInvalid();
-                return window.IsNull ? null : new Window(window);
-            }
-        }
+        /// <returns>The window the current context is bound to, or <see langword="default"/> if there is none.</returns>
+        public static Window CurrentWindow => new Window(SDL.GL_GetCurrentWindow().LogIfInvalid());
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Video.GL_LoadLibrary"/>
         public static bool LoadLibrary(string? path = null) {

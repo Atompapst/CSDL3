@@ -69,7 +69,9 @@ namespace CSDL.TTF {
                 length = 4;
             }
 
-            return Encoding.UTF8.GetString(bytes[..length]);
+            // TTF_TagToString copies the raw bytes; Latin-1 maps each one to one character the same
+            // way, where UTF-8 would turn every byte >= 0x80 into U+FFFD.
+            return Encoding.Latin1.GetString(bytes[..length]);
         }
 
         #endregion

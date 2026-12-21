@@ -69,18 +69,18 @@ namespace CSDL.Video {
     /// </version>
     /// <SDLWiki><seealso href="https://wiki.libsdl.org/SDL3/SDL_EGLIntArrayCallback">SDL_EGLIntArrayCallback</seealso></SDLWiki>
     /// <seealso><see cref="CSDL.Video.EGL.SetAttributeCallbacks">SetAttributeCallbacks</see></seealso>
-    public delegate NativePtr<CSDL.Video.EGLint> EGLIntArrayCallback(object? userData, CSDL.Opaque.SdlEGLDisplay display, CSDL.Opaque.SdlEGLConfig config);
+    public delegate NativePtr<CSDL.Video.EGLint> EGLIntArrayCallback(object? userData, NativePtr<CSDL.Opaque.SdlEGLDisplay> display, NativePtr<CSDL.Opaque.SdlEGLConfig> config);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    internal delegate nint SDL_EGLIntArrayCallbackNative(nint userData, CSDL.Opaque.SdlEGLDisplay display, CSDL.Opaque.SdlEGLConfig config);
+    internal delegate nint SDL_EGLIntArrayCallbackNative(nint userData, nint display, nint config);
 
     internal static class EGLIntArrayCallbackWrapper {
         public static SDL_EGLIntArrayCallbackNative Create(EGLIntArrayCallback fn) {
             return (userDataPtr, displayRaw, configRaw) => {
                 try {
                     object? userData = CallbackRegistry.GetUserdata(userDataPtr);
-                    CSDL.Opaque.SdlEGLDisplay display = displayRaw;
-                    CSDL.Opaque.SdlEGLConfig config = configRaw;
+                    NativePtr<CSDL.Opaque.SdlEGLDisplay> display = displayRaw;
+                    NativePtr<CSDL.Opaque.SdlEGLConfig> config = configRaw;
                     var result = fn(userData, display, config);
                     return result;
                 }

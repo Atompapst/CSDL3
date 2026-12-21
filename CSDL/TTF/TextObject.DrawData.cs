@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace CSDL.TTF {
-    public sealed partial class TextObject {
+    public readonly partial struct TextObject {
         /// <summary>
         /// Gets the geometry needed to draw this text object with OpenGL, one entry per atlas
         /// texture and image type.
@@ -15,14 +15,14 @@ namespace CSDL.TTF {
         /// The pointers inside the returned sequences - and the spans built from them, such as
         /// <see cref="GLAtlasDrawSequence.VertexSpan"/> - point into memory SDL_ttf owns and are
         /// only valid until the text object changes or the draw data is queried again. Copy what you
-        /// need if you want to hold on to it. An empty array means the text object is empty; on
-        /// failure the SDL error is logged.
+        /// need if you want to hold on to it. An empty array means the text object is empty.
         /// </remarks>
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.GetGLTextDrawData"/>
         public GLAtlasDrawSequence[] GetGLDrawData() {
             List<GLAtlasDrawSequence> sequences = new List<GLAtlasDrawSequence>();
+            if (!HasEngine(nameof(SDL.GetGLTextDrawData))) return sequences.ToArray();
             NativePtr<GLAtlasDrawSequence> node = SDL.GetGLTextDrawData(ref Ref);
-            while (node.IsNull) {
+            while (!node.IsNull) {
                 ref GLDrawSequenceNode current = ref new NativePtr<GLDrawSequenceNode>(node).AsRef();
                 sequences.Add(current.Sequence);
                 node = current.Next;
@@ -45,6 +45,7 @@ namespace CSDL.TTF {
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.GetGPUTextDrawData"/>
         public GPUAtlasDrawSequence[] GetGPUDrawData() {
             List<GPUAtlasDrawSequence> sequences = new List<GPUAtlasDrawSequence>();
+            if (!HasEngine(nameof(SDL.GetGPUTextDrawData))) return sequences.ToArray();
             IntPtr node = SDL.GetGPUTextDrawData(ref Ref);
             while (node != IntPtr.Zero) {
                 ref GPUDrawSequenceNode current = ref new NativePtr<GPUDrawSequenceNode>(node).AsRef();

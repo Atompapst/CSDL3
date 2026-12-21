@@ -10,34 +10,31 @@ namespace CSDL.Net {
     /// either an outgoing connection created with <see cref="StreamSocket(Address,ushort,PropertiesID)"/>,
     /// or an incoming one accepted via <see cref="Server.TryAcceptClient"/>.
     /// </summary>
-    public sealed class StreamSocket : NativeHandle<Opaque.SdlStreamSocket> {
-        static StreamSocket() {
-            Net.EnsureInitialized();
-        }
-
+    public readonly partial struct StreamSocket {
         /// <summary>
         /// Begins connecting to <paramref name="address"/> as a client. Connecting is
         /// asynchronous; check <see cref="ConnectionStatus"/>, or call
         /// <see cref="WaitUntilConnected"/> to block until it completes.
         /// </summary>
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.CreateClient"/>
-        public StreamSocket(Address address, ushort port, PropertiesID props = default) {
-            ArgumentNullException.ThrowIfNull(address);
-            Handle = SDL.CreateClient(address.Handle, port, props).ThrowIfInvalid();
-        }
+        public StreamSocket(Address address, ushort port, PropertiesID props = default)
+            : this(Connect(address, port, props), HandleKind.Owned) { }
 
-        internal StreamSocket(NativePtr<Opaque.SdlStreamSocket> handle) : base(handle, true) { }
+        private static NativePtr<Opaque.SdlStreamSocket> Connect(Address address, ushort port, PropertiesID props) {
+            Net.EnsureInitialized();
+            address.ThrowIfInvalid(nameof(address));
+            return SDL.CreateClient(address.Handle, port, props).ThrowIfInvalid();
+        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.GetConnectionStatus"/>
         public Status ConnectionStatus => SDL.GetConnectionStatus(Handle);
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.GetStreamSocketAddress"/>
-        public Address? RemoteAddress {
-            get {
-                NativePtr<Opaque.SdlAddress> address = SDL.GetStreamSocketAddress(Handle).LogIfInvalid();
-                return address.IsNull ? null : new Address(address, true);
-            }
-        }
+        /// <remarks>
+        ///     SDL_net refs the address on the way out, so this is a reference of the caller's own -
+        ///     dispose it, or let it ride: the address survives until its last reference goes.
+        /// </remarks>
+        public Address RemoteAddress => new Address(SDL.GetStreamSocketAddress(Handle).LogIfInvalid());
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Net.GetStreamSocketPendingWrites"/>
         public int PendingWrites => SDL.GetStreamSocketPendingWrites(Handle).LogIfInvalid(-1);
@@ -82,9 +79,5 @@ namespace CSDL.Net {
             SDL.SimulateStreamPacketLoss(Handle, percentLoss);
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Net.DestroyStreamSocket"/>
-        protected override void DisposeResource() {
-            SDL.DestroyStreamSocket(Handle);
-        }
     }
 }

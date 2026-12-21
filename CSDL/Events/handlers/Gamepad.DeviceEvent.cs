@@ -27,6 +27,12 @@ namespace CSDL.EventHandlers {
         public event Action<GamepadItem>? DeviceRemapped;
 
         internal void Handle(GamepadDeviceEvent deviceEvent) {
+            // SDL reuses the gdevice arm for the per-frame "all updates of this gamepad are in"
+            // marker; it is not a device change and would otherwise count every frame.
+            if (deviceEvent.Type == EventType.GamepadUpdateComplete) {
+                return;
+            }
+
             LastDeviceEvent = deviceEvent;
             IncrementCounter(ref _deviceCount);
 

@@ -10,30 +10,67 @@ namespace CSDL.TTF {
     /// A loaded TrueType/OpenType font, used to measure and render text to
     /// <see cref="Surface"/>s.
     /// </summary>
-    public sealed class Font : NativeHandle<Opaque.SdlFont> {
-        private IOStream? _streamClosedWithFont;
-
-        static Font() {
+    public readonly partial struct Font {
+        private static void EnsureInitialized() {
             TTF.EnsureInitialized();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.OpenFont"/>
-        public Font(string file, float pointSize) {
-            Handle = SDL.OpenFont(file, pointSize).ThrowIfInvalid();
+        public Font(string file, float pointSize) : this(OpenFile(file, pointSize), HandleKind.Owned) { }
+
+        private static NativePtr<Opaque.SdlFont> OpenFile(string file, float pointSize) {
+            EnsureInitialized();
+            return SDL.OpenFont(file, pointSize).ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.OpenFontIO"/>
-        public Font(IOStream stream, float pointSize, bool closeStream = false) {
-            Handle = SDL.OpenFontIO(stream.Handle, closeStream, pointSize).ThrowIfInvalid();
-            _streamClosedWithFont = closeStream ? stream : null;
+        /// <param name="stream">the source to read the face from.</param>
+        /// <param name="pointSize">the size to open the face at.</param>
+        /// <param name="closeStream">
+        ///     if <see langword="true"/>, SDL_ttf takes the stream over and closes it with the font.
+        ///     The wrapper is retired right here, because from that moment the stream is not the
+        ///     caller's to touch: FreeType seeks and reads through it lazily for every glyph it loads,
+        ///     so a read from the outside would move the file position out from under it.
+        /// </param>
+        public Font(IOStream stream, float pointSize, bool closeStream = false)
+            : this(OpenStream(stream, pointSize, closeStream), HandleKind.Owned) { }
+
+        /// <remarks>
+        ///     The stream is retired before the result is checked, on purpose: every failure path in
+        ///     <c>TTF_OpenFontIO</c> closes the source too when <paramref name="closeStream"/> is set -
+        ///     the early ones directly, the later ones through <c>TTF_CloseFont</c>. Same handover rule
+        ///     as <see cref="CSDL.Image.AnimationDecoder"/> and <see cref="CSDL.Mixer.Audio"/>.
+        /// </remarks>
+        private static NativePtr<Opaque.SdlFont> OpenStream(IOStream stream, float pointSize, bool closeStream) {
+            EnsureInitialized();
+            NativePtr<Opaque.SdlFont> font = SDL.OpenFontIO(stream.Handle, closeStream, pointSize);
+            if (closeStream) {
+                stream.Invalidate();
+            }
+            return font.ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.OpenFontWithProperties"/>
-        public Font(FontCreateProperties properties) {
-            Handle = SDL.OpenFontWithProperties(properties.Handle).ThrowIfInvalid();
-        }
+        public Font(FontCreateProperties properties)
+            : this(OpenWithProperties(properties), HandleKind.Owned) { }
 
-        internal Font(NativePtr<Opaque.SdlFont> handle, bool ownsHandle = true) : base(handle, ownsHandle) { }
+        /// <remarks>
+        ///     With <see cref="FontCreateProperties.IOStreamAutoClose"/> set, TTF_OpenFontWithProperties
+        ///     takes a given stream over on every path: the font closes it, or SDL_ttf does right away
+        ///     if opening fails. Its <see cref="File.IOStream"/> handle is retired accordingly.
+        /// </remarks>
+        private static NativePtr<Opaque.SdlFont> OpenWithProperties(FontCreateProperties properties) {
+            System.ArgumentNullException.ThrowIfNull(properties);
+            EnsureInitialized();
+            nint stream = properties.IOStream.Get();
+            bool takenOver = stream != 0 && properties.IOStreamAutoClose.Get();
+
+            NativePtr<Opaque.SdlFont> font = SDL.OpenFontWithProperties(properties.Handle);
+            if (takenOver) {
+                File.IOStream.InvalidateTakenOver(stream);
+            }
+            return font.ThrowIfInvalid();
+        }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.TTF.GetFontProperties"/>
         public FontProperties Properties => new FontProperties(GetProperties());
@@ -339,18 +376,6 @@ namespace CSDL.TTF {
                 Error.LogError(nameof(GetProperties));
             }
             return id.Value;
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.TTF.CloseFont"/>
-        protected override void DisposeResource() {
-            try {
-                SDL.CloseFont(Handle);
-            } finally {
-                // SDL_ttf closes a closeStream source together with the font, so its wrapper must
-                // stop exposing the now-invalid native handle.
-                _streamClosedWithFont?.Invalidate();
-                _streamClosedWithFont = null;
-            }
         }
     }
 }

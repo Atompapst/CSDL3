@@ -4,11 +4,7 @@
 using System;
 using CSDL.Extensions;
 namespace CSDL.Video {
-
-
-    public class Texture : NativeHandle<TextureData> {
-
-
+    public readonly partial struct Texture {
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetTextureSize"/>
         public FPoint Size => GetSize();
 
@@ -68,60 +64,29 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTexture"/>
-        public Texture(Renderer renderer, int width, int height, PixelFormat format, TextureAccess access) {
-            CreateTexture(renderer, width, height, format, access);
-            renderer.RegisterChild(Invalidation);
-        }
+        public Texture(Renderer renderer, int width, int height, PixelFormat format, TextureAccess access)
+            : this(SDL.CreateTexture(renderer.Handle, format, access, width, height).ThrowIfInvalid(), HandleKind.Owned, renderer.AsOwner) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTextureFromSurface"/>
-        public Texture(Renderer renderer, Surface surface) {
-            CreateTextureFromSurface(renderer, surface);
-            renderer.RegisterChild(Invalidation);
-        }
+        public Texture(Renderer renderer, Surface surface)
+            : this(SDL.CreateTextureFromSurface(renderer.Handle, surface.Handle).ThrowIfInvalid(), HandleKind.Owned, renderer.AsOwner) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTextureWithProperties"/>
-        public Texture(Renderer renderer, TextureCreateProperties properties) {
-            CreateTexture(renderer, properties);
-            renderer.RegisterChild(Invalidation);
-        }
+        public Texture(Renderer renderer, TextureCreateProperties properties)
+            : this(SDL.CreateTextureWithProperties(renderer.Handle, properties.Handle).ThrowIfInvalid(), HandleKind.Owned, renderer.AsOwner) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.LoadTexture"/>
         public static Texture Load(Renderer renderer, string file) {
-            ArgumentNullException.ThrowIfNull(renderer);
             Error.ThrowIfNullOrWhiteSpace(file, nameof(file), nameof(SDL.LoadTexture));
-            Texture texture = new Texture(SDL.LoadTexture(renderer.Handle, file).ThrowIfInvalid(), true);
-            renderer.RegisterChild(texture.Invalidation);
-            return texture;
+            return new Texture(SDL.LoadTexture(renderer.Handle, file).ThrowIfInvalid(), HandleKind.Owned, renderer.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.LoadTexture_IO"/>
         public static Texture Load(Renderer renderer, CSDL.File.IOStream source, bool closeAfter = false) {
-            ArgumentNullException.ThrowIfNull(renderer);
-            ArgumentNullException.ThrowIfNull(source);
             NativePtr<TextureData> result = SDL.LoadTexture_IO(renderer.Handle, source.Handle, closeAfter);
-            if (closeAfter) {
-                source.Handle = NativePtr<CSDL.Opaque.SdlIOStream>.Zero;
-            }
-            Texture texture = new Texture(result.ThrowIfInvalid(nameof(SDL.LoadTexture_IO)), true);
-            renderer.RegisterChild(texture.Invalidation);
-            return texture;
-        }
-
-        internal Texture(NativePtr<TextureData> texture, bool ownsHandle = false) : base(texture, ownsHandle) { }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTexture"/>
-        private void CreateTexture(Renderer renderer, int width, int height, PixelFormat format, TextureAccess access) {
-            Handle = SDL.CreateTexture(renderer.Handle, format, access, width, height).ThrowIfInvalid();
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTextureWithProperties"/>
-        private void CreateTexture(Renderer renderer, TextureCreateProperties properties) {
-            Handle = SDL.CreateTextureWithProperties(renderer.Handle, properties.Handle).ThrowIfInvalid();
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.CreateTextureFromSurface"/>
-        private void CreateTextureFromSurface(Renderer renderer, Surface surface) {
-            Handle = SDL.CreateTextureFromSurface(renderer.Handle, surface.Handle.Ptr).ThrowIfInvalid();
+            // SDL closes the stream even when loading fails.
+            if (closeAfter) source.Invalidate();
+            return new Texture(result.ThrowIfInvalid(nameof(SDL.LoadTexture_IO)), HandleKind.Owned, renderer.AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetTextureSize"/>
@@ -208,20 +173,20 @@ namespace CSDL.Video {
         /// <summary>
         /// The palette used with this texture, for palettized (indexed) pixel formats.
         /// </summary>
-        public Palette? Palette {
+        /// <remarks><see langword="default"/> means the texture has no palette; setting it removes one.</remarks>
+        public Palette Palette {
             get => GetPalette();
             set => SetPalette(value);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetTexturePalette"/>
-        private Palette? GetPalette() {
-            NativePtr<PaletteData> palette = SDL.GetTexturePalette(Handle);
-            return palette.IsNull ? null : new Palette(palette);
+        private Palette GetPalette() {
+            return new Palette(SDL.GetTexturePalette(Handle), owner: AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.SetTexturePalette"/>
-        private bool SetPalette(Palette? palette) {
-            return SDL.SetTexturePalette(Handle, palette?.Handle ?? NativePtr<PaletteData>.Zero).LogIfFalse();
+        private bool SetPalette(Palette palette) {
+            return SDL.SetTexturePalette(Handle, CSDL.Video.Palette.HandleOrZero(palette)).LogIfFalse();
         }
 
 
@@ -232,18 +197,26 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.LockTextureToSurface"/>
-        public Surface? LockToSurface(Rect? rect) {
+        /// <returns>The locked region as a surface, or <see langword="default"/> if locking failed.</returns>
+        /// <remarks>
+        ///     SDL owns the surface and frees it in <see cref="Unlock"/> (and when the texture is
+        ///     destroyed), so it is a child of this texture: every copy of it goes stale at either
+        ///     point. Disposing it yourself is not needed and frees nothing.
+        /// </remarks>
+        public Surface LockToSurface(Rect? rect) {
             ref readonly Rect rectRef = ref rect.AsRef(out Rect rectVal);
             nint surface = 0;
             if (!SDL.LockTextureToSurface(Handle, in rectRef, NativePtr<nint>.FromRef(ref surface)).LogIfFalse()) {
-                return null;
+                return default;
             }
-            return new Surface(surface);
+            return new Surface(surface, HandleKind.Borrowed, AsOwner);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.UnlockTexture"/>
+        /// <remarks>Also retires the surface <see cref="LockToSurface"/> handed out, which SDL frees here.</remarks>
         public void Unlock() {
             SDL.UnlockTexture(Handle);
+            HandleTable.InvalidateOwnedBy<SurfaceData>(AsOwner);
         }
 
 
@@ -268,14 +241,10 @@ namespace CSDL.Video {
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Render.GetRendererFromTexture"/>
-        public Renderer? GetRenderer() {
-            NativePtr<CSDL.Opaque.SdlRenderer> renderer = SDL.GetRendererFromTexture(Handle).LogIfInvalid();
-            return renderer.IsNull ? null : new Renderer(renderer);
+        /// <returns>A borrowed view of the owning renderer, or <see langword="default"/> if there is none.</returns>
+        public Renderer GetRenderer() {
+            return new Renderer(SDL.GetRendererFromTexture(Handle).LogIfInvalid());
         }
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Render.DestroyTexture"/>
-        protected override void DisposeResource() {
-            SDL.DestroyTexture(Handle);
-        }
     }
 }

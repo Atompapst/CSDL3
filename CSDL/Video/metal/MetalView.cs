@@ -5,23 +5,26 @@ using System;
 using CSDL.Extensions;
 
 namespace CSDL.Video {
-    public sealed class MetalView : NativeHandle<CSDL.Opaque.SdlMetalView> {
-        static MetalView() {
+    public readonly partial struct MetalView {
+        private static void EnsureVideo() {
             Init.InitSubSystem(InitFlags.Video);
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Metal.Metal_CreateView"/>
-        public MetalView(Window window) {
-            ArgumentNullException.ThrowIfNull(window);
-            Handle = SDL.Metal_CreateView(window.Handle).ThrowIfInvalid();
+        /// <remarks>
+        ///     The view is not owned by <paramref name="window"/>: SDL_DestroyWindow leaves it alone, so
+        ///     it has to be disposed on its own.
+        /// </remarks>
+        public MetalView(Window window) : this(Create(window), HandleKind.Owned) { }
+
+        private static NativePtr<CSDL.Opaque.SdlMetalView> Create(Window window) {
+            EnsureVideo();
+            window.ThrowIfInvalid(nameof(window));
+            return SDL.Metal_CreateView(window.Handle).ThrowIfInvalid();
         }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Metal.Metal_GetLayer"/>
         public IntPtr Layer => SDL.Metal_GetLayer(Handle);
 
-        /// <inheritdoc cref="CSDL.Internal.Docs.Metal.Metal_DestroyView"/>
-        protected override void DisposeResource() {
-            SDL.Metal_DestroyView(Handle);
-        }
     }
 }

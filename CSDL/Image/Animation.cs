@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Christof Ignacy
+﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
 using System;
@@ -7,196 +7,110 @@ using CSDL.File;
 using CSDL.Video;
 
 namespace CSDL.Image {
-    public class Animation : NativeHandle<AnimationData> {
-        // Always populated by BuildCache, which every constructor calls before this instance is
-        // otherwise usable; default to empty so the fields are never observably null.
-        private Surface[] _frames = Array.Empty<Surface>();
-        private int[] _delays = Array.Empty<int>();
-
-        private int _elapsedMs;
-        private int _frameIndex;
-        private int _loopDuration; // sum of delays
-
+    public readonly partial struct Animation {
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadAnimation"/>
-        public Animation(string path) {
-            LoadAnimation(path);
-        }
-        /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadAnimation_IO"/>
-        public Animation(IOStream stream) {
-            LoadAnimation(stream);
-        }
-        /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadAnimationTyped_IO"/>
-        public Animation(IOStream stream, ImageType type) {
-            LoadAnimation(stream, type);
-        }
-        internal Animation(NativePtr<AnimationData> handle) {
-            Handle = handle;
-            BuildCache();
-        }
-
-        public int Width { get; private set; }
-        public int Height { get; private set; }
-        public int Count { get; private set; }
-
-        public ReadOnlySpan<Surface> Frames => _frames;
-        public ReadOnlySpan<int> Delays => _delays;
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadAnimation"/>
-        private Animation LoadAnimation(string path) {
-            Handle = SDL.LoadAnimation(path).ThrowIfInvalid();
-            BuildCache();
-            return this;
-        }
+        public Animation(string path)
+            : this(SDL.LoadAnimation(path).ThrowIfInvalid()) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadAnimation_IO"/>
-        private Animation LoadAnimation(IOStream src, bool closeAfter = false) {
-            Handle = SDL.LoadAnimation_IO(src.Handle, closeAfter).ThrowIfInvalid();
-            BuildCache();
-            return this;
-        }
+        public Animation(IOStream stream, bool closeAfter = false)
+            : this(SDL.LoadAnimation_IO(stream.Handle, closeAfter).ThrowIfInvalid()) { }
 
         /// <inheritdoc cref="CSDL.Internal.Docs.Image.LoadAnimationTyped_IO"/>
-        private Animation LoadAnimation(IOStream src, ImageType type, bool closeAfter = false) {
-            Handle = SDL.LoadAnimationTyped_IO(src.Handle, closeAfter, type.ToString()).ThrowIfInvalid();
-            BuildCache();
-            return this;
-        }
+        public Animation(IOStream stream, ImageType type, bool closeAfter = false)
+            : this(SDL.LoadAnimationTyped_IO(stream.Handle, closeAfter, type.ToString()).ThrowIfInvalid()) { }
 
-        private void ValidateIndex(int index) {
-            if ((uint)index >= (uint)Count) throw new SDLException("Invalid frame index");
+        /// <summary>The width of every frame, in pixels.</summary>
+        public int Width => Ref.W;
+
+        /// <summary>The height of every frame, in pixels.</summary>
+        public int Height => Ref.H;
+
+        /// <summary>How many frames the animation has.</summary>
+        public int Count => Ref.Count;
+
+        /// <summary>
+        ///     The delays of all frames, in milliseconds, as SDL_image stored them.
+        /// </summary>
+        public unsafe ReadOnlySpan<int> Delays {
+            get {
+                ref AnimationData data = ref Ref;
+                return data.Count <= 0
+                    ? ReadOnlySpan<int>.Empty
+                    : new ReadOnlySpan<int>((void*)data.Delays, data.Count);
+            }
         }
 
         /// <summary>
-        ///     Gets a cached frame by index.
+        ///     Gets a frame by index.
         /// </summary>
+        /// <remarks>
+        ///     Borrowed and owned by this animation: <c>IMG_FreeAnimation</c> reclaims the frames, so
+        ///     disposing the returned surface does nothing, and every handle to it goes stale the moment
+        ///     this animation does.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a frame.</exception>
         public Surface GetFrame(int index) {
-            ValidateIndex(index);
-            return _frames[index];
+            ref AnimationData data = ref Ref;
+            ThrowIfOutOfRange(index, data.Count);
+
+            return new Surface(new NativePtr<nint>(data.Frames)[index], HandleKind.Borrowed, AsOwner);
         }
 
         /// <summary>
-        ///     Gets the delay for a frame by index in milliseconds.
+        ///     Gets a frame's delay in milliseconds, as something safe to step time with.
         /// </summary>
+        /// <remarks>
+        ///     Never zero. A frame with no delay of its own would make a playback loop spin forever on
+        ///     it, so it counts as one millisecond.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is not a frame.</exception>
         public int GetDelay(int index) {
-            ValidateIndex(index);
-            return _delays[index];
+            ref AnimationData data = ref Ref;
+            ThrowIfOutOfRange(index, data.Count);
+
+            int delay = new NativePtr<int>(data.Delays)[index];
+            return delay > 0 ? delay : 1;
         }
 
         /// <summary>
-        ///     Advances playback using elapsed time and returns the current frame.
+        ///     Copies the frames into <paramref name="destination"/>, for a caller that wants them all
+        ///     at once.
         /// </summary>
-        /// <param name="deltaMs">Elapsed time in milliseconds since the last call.</param>
-        /// <param name="delayMs">The current frame's delay in milliseconds.</param>
-        /// <returns>The current frame, or null if the animation has no frames.</returns>
-        public Surface? GetNextFrame(int deltaMs, out int delayMs) {
-            if (Count == 0) {
-                delayMs = 0;
-                return null;
+        /// <returns>The number of frames written, limited by <paramref name="destination"/>'s length.</returns>
+        public int CopyFramesTo(Span<Surface> destination) {
+            ref AnimationData data = ref Ref;
+            OwnerId owner = AsOwner;
+            NativePtr<nint> frames = new NativePtr<nint>(data.Frames);
+
+            int count = Math.Min(data.Count, destination.Length);
+            for (int i = 0; i < count; i++) {
+                destination[i] = new Surface(frames[i], HandleKind.Borrowed, owner);
             }
 
-            int remainingInCurrent = _delays[_frameIndex] - _elapsedMs;
+            return count;
+        }
 
-            int t = deltaMs;
-
-            if (t < remainingInCurrent) {
-                // Same Frame
-                _elapsedMs += t;
-                delayMs = _delays[_frameIndex];
-                return _frames[_frameIndex];
-            }
-
-            t -= remainingInCurrent;
-            int idx = _frameIndex + 1;
-            if (idx == Count) idx = 0;
-
-            // Skip whole loops in one modulo, then at most one pass across frames
-            if (t >= _loopDuration) {
-                t %= _loopDuration;
-            }
-
-            // Walk frames until we locate the one containing the leftover time t
-            while (true) {
-                int d = _delays[idx];
-                if (t < d) {
-                    _frameIndex = idx;
-                    _elapsedMs = t;
-                    delayMs = d;
-                    return _frames[idx];
+        /// <summary>The sum of every <see cref="GetDelay" />, i.e. how long one loop takes.</summary>
+        public int LoopDurationMs {
+            get {
+                ref AnimationData data = ref Ref;
+                NativePtr<int> delays = new NativePtr<int>(data.Delays);
+                int total = 0;
+                for (int i = 0; i < data.Count; i++) {
+                    int delay = delays[i];
+                    total += delay > 0 ? delay : 1;
                 }
-                t -= d;
-                idx++;
-                if (idx == Count) idx = 0;
+
+                return total;
             }
         }
 
-        /// <summary>
-        ///     Advances playback using elapsed time in seconds and returns the current frame.
-        /// </summary>
-        /// <param name="deltaSeconds">Elapsed time in seconds since the last call.</param>
-        /// <param name="delaySeconds">The current frame's delay in seconds.</param>
-        /// <returns>The current frame, or null if the animation has no frames.</returns>
-        public Surface? GetNextFrame(float deltaSeconds, out float delaySeconds) {
-            int deltaMs = (int)(deltaSeconds * 1000f);
-            Surface? surface = GetNextFrame(deltaMs, out int delay);
-            delaySeconds = delay / 1000f;
-            return surface;
-        }
-
-        /// <summary>
-        ///     Resets playback to the first frame.
-        /// </summary>
-        public void ResetPlayback() {
-            _frameIndex = 0;
-            _elapsedMs = 0;
-        }
-
-        private void BuildCache() {
-            Width = Ref.W;
-            Height = Ref.H;
-            Count = Ref.Count;
-
-            if (Count <= 0) {
-                _frames = Array.Empty<Surface>();
-                _delays = Array.Empty<int>();
-                _loopDuration = 0;
-                return;
+        private static void ThrowIfOutOfRange(int index, int count) {
+            if ((uint)index >= (uint)count) {
+                throw new ArgumentOutOfRangeException(nameof(index), index,
+                    $"The animation has {count} frame(s).");
             }
-
-            _frames = new Surface[Count];
-            _delays = new int[Count];
-
-            NativePtr<nint> framesPtr = Ref.Frames;
-            for (int i = 0; i < Count; i++) {
-                _frames[i] = new Surface(framesPtr[i]);
-            }
-
-            NativePtr<int> delaysPtr = Ref.Delays;
-            for (int i = 0; i < Count; i++) {
-                int d = delaysPtr[i];
-                if (d <= 0) d = 1; // normalize
-                _delays[i] = d;
-            }
-
-            // loop duration
-            int sum = 0;
-            for (int i = 0; i < Count; i++) {
-                sum += _delays[i];
-            }
-            // if sum 0, set to count (cause normalization)
-            _loopDuration = sum > 0 ? sum : Count;
-
-            // Reset playback state
-            _frameIndex = 0;
-            _elapsedMs = 0;
-        }
-
-        /// <inheritdoc cref="CSDL.Internal.Docs.Image.FreeAnimation"/>
-        protected override void DisposeResource() {
-            _frames.Dispose();
-            _frames = Array.Empty<Surface>();
-            _delays = Array.Empty<int>();
-            SDL.FreeAnimation(Handle.Ptr);
         }
     }
-
 }

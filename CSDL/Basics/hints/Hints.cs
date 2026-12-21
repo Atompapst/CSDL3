@@ -14,6 +14,13 @@ namespace CSDL {
         private static readonly ConcurrentDictionary<string, Hint> _hints = new ConcurrentDictionary<string, Hint>(StringComparer.Ordinal);
 
         /// <summary>
+        ///     Every <see cref="Hint"/> with a callback installed, including ones created directly rather
+        ///     than through <see cref="For"/>: SDL_Quit drops all hint callbacks natively, and
+        ///     <see cref="DisposeAll"/> has to release the registrations of each of them.
+        /// </summary>
+        private static readonly ConcurrentDictionary<Hint, byte> _withCallback = new ConcurrentDictionary<Hint, byte>(ReferenceEqualityComparer.Instance);
+
+        /// <summary>
         /// Retrieves or creates a new instance of a hint with the specified name.
         /// </summary>
         /// <param name="name">The name of the hint to retrieve or create.</param>
@@ -85,6 +92,7 @@ namespace CSDL {
 
                     Callback = callback;
                     DataPtr = cb.userdataPtr;
+                    _withCallback[this] = 0;
                 } catch {
                     CallbackRegistry.Unregister<HintCallback, SDL_HintCallbackNative>(_id);
                     throw;
@@ -100,6 +108,7 @@ namespace CSDL {
 
                 Callback = null;
                 DataPtr = IntPtr.Zero;
+                _withCallback.TryRemove(this, out _);
             }
 
             public void Dispose() {
@@ -117,6 +126,10 @@ namespace CSDL {
                 pair.Value.Dispose();
             }
             _hints.Clear();
+
+            foreach (Hint hint in _withCallback.Keys) {
+                hint.Dispose();
+            }
         }
     }
 }

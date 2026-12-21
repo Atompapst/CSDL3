@@ -1,8 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Christof Ignacy
+﻿// SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
-using System.IO;
 using CSDL.File;
 using CSDL.TTF;
 using CSDL.Video;
@@ -115,14 +113,19 @@ namespace CSDL3.Tests.TTF {
             IOStream owned = IOStream.OpenRead(TestFontPath);
             try {
                 using (Font font = new Font(owned, PointSize, closeStream: true)) {
-                    Assert.NotEqual(IntPtr.Zero, owned.NativePointer);
-                    Assert.True(owned.Size > 0);
+                    Assert.True(font.IsValid);
+
+                    // Handed over, and therefore gone from the caller's side at once - not merely when
+                    // the font is closed. SDL_ttf reads glyphs out of this stream lazily and seeks it
+                    // while doing so (IOread in SDL_ttf.c), so a read from here would move the file
+                    // position out from under FreeType mid-glyph.
+                    Assert.Equal(IntPtr.Zero, owned.NativePointer);
+                    Assert.Throws<ObjectDisposedException>(() => _ = owned.Size);
                 }
 
                 Assert.Equal(IntPtr.Zero, owned.NativePointer);
-                Assert.Throws<ObjectDisposedException>(() => _ = owned.Size);
             } finally {
-                owned.Dispose();
+                owned.Dispose(); // already retired: must not reach SDL_CloseIO
             }
         }
 
@@ -248,8 +251,11 @@ namespace CSDL3.Tests.TTF {
             using SurfaceTextEngine engine = new SurfaceTextEngine();
             using TextObject text = new TextObject(engine, font, "A");
 
-            Assert.Same(engine, text.Engine);
-            Assert.Same(font, text.Font);
+            // Not the same instance any more - there are no instances. The engine read back out of
+            // the text is a borrowed view of the very slot the wrapper sits in, and a view compares
+            // equal to what it shadows.
+            Assert.Equal((TextEngine)engine, text.Engine);
+            Assert.Equal(font.NativePointer, text.Font.NativePointer);
             text.Color = new Color(255, 0, 0, 255);
             Assert.Equal(new Color(255, 0, 0, 255), text.Color);
             text.FloatColor = new FColor(0f, 1f, 0f, 1f);

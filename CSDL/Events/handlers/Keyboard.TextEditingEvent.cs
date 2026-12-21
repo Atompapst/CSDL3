@@ -6,7 +6,16 @@ using System.Runtime.InteropServices;
 
 namespace CSDL.EventHandlers.Interfaces {
     public partial interface IKeyboardEvents {
+        /// <summary>
+        /// The most recent text editing event. It carries its own copy of the text (SDL frees the
+        /// original on the next poll), valid until the next text editing event is handled.
+        /// </summary>
         TextEditingEvent? LastTextEditing { get; }
+
+        /// <summary>
+        /// The most recent candidate list. It carries its own copy of the candidates (SDL frees the
+        /// original on the next poll), valid until the next candidates event is handled.
+        /// </summary>
         TextEditingCandidatesEvent? LastTextEditingCandidates { get; }
         int TextEditingCount { get; }
         int TextEditingCandidatesCount { get; }
@@ -20,6 +29,8 @@ namespace CSDL.EventHandlers {
     internal sealed partial class Keyboard {
         private Counter _textEditingCount;
         private Counter _textEditingCandidatesCount;
+        private readonly OwnedNativeText _lastTextEditingText = new OwnedNativeText();
+        private readonly OwnedNativeText _lastCandidates = new OwnedNativeText();
 
         public TextEditingEvent? LastTextEditing { get; private set; }
         public TextEditingCandidatesEvent? LastTextEditingCandidates { get; private set; }
@@ -30,14 +41,15 @@ namespace CSDL.EventHandlers {
         public event Action<TextEditingCandidatesEvent>? TextEditingCandidates;
 
         internal void Handle(TextEditingEvent e) {
-            LastTextEditing = e;
+            LastTextEditing = e.WithTextPointer(_lastTextEditingText.ReplaceWithString(e.TextPointer));
             IncrementCounter(ref _textEditingCount);
 
             TextEditing?.Invoke(e);
         }
 
         internal void Handle(TextEditingCandidatesEvent e) {
-            LastTextEditingCandidates = e;
+            LastTextEditingCandidates = e.WithCandidatesPointer(
+                _lastCandidates.ReplaceWithStringArray(e.CandidatesPointer, e.NumCandidates));
             IncrementCounter(ref _textEditingCandidatesCount);
 
             TextEditingCandidates?.Invoke(e);

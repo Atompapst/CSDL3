@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 namespace CSDL.Extensions {
     internal static class LongExtensions {
         /// <summary>
-        ///     Throws via <see cref="Error.ThrowIfError"/> if the value is <c>-1</c>.
+        ///     Throws via <see cref="Error.Throw"/> if the value is <c>-1</c>.
         /// </summary>
         /// <remarks>
         ///     Use this for <c>Sint64</c>-returning SDL calls whose documentation says <c>-1</c>
@@ -14,7 +14,7 @@ namespace CSDL.Extensions {
         /// </remarks>
         internal static long ThrowIfInvalid(this long value, long check, [CallerArgumentExpression(nameof(value))] string? operation = null) {
             if (value == check) {
-                Error.ThrowIfError(operation ?? "SDL operation");
+                Error.Throw(operation ?? "SDL operation");
             }
 
             return value;

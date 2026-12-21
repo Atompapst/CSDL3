@@ -20,8 +20,12 @@ namespace CSDL.TTF {
         /// The <see cref="NumIndices"/> indices into <see cref="VertexSpan"/>, as a view on the
         /// memory SDL_ttf owns.
         /// </summary>
-        /// <inheritdoc cref="VertexSpan"/>
-        public ReadOnlySpan<int> IndexSpan =>
-            new NativePtr<int>(Indices).AsReadOnlySpan(NumIndices);
+        /// <remarks>
+        /// Unlike <see cref="GPUAtlasDrawSequence"/>, SDL_ttf stores these as <c>Uint16</c>.
+        /// Only valid as long as the draw data it came from is - see
+        /// <see cref="TextObject.GetGLDrawData"/>.
+        /// </remarks>
+        public ReadOnlySpan<ushort> IndexSpan =>
+            new NativePtr<ushort>(Indices).AsReadOnlySpan(NumIndices);
     }
 }

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
 using CSDL.File;
 using CSDL3.Tests.TestSupport;
 
@@ -24,7 +23,7 @@ namespace CSDL3.Tests.Files {
 
             Assert.True(io.Close(flush: false, queue: queue, userdata: IntPtr.Zero));
             Assert.Equal(IntPtr.Zero, io.NativePointer);
-            Assert.Throws<ObjectDisposedException>(() => _ = io.Size);
+            Assert.False(io.IsValid);
             Assert.True(queue.WaitResult(out AsyncIOOutcome outcome, 1000));
             Assert.Equal(AsyncIOTaskType.Close, outcome.Type);
         }

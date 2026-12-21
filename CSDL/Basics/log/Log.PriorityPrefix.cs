@@ -7,12 +7,13 @@ using CSDL.Extensions;
 namespace CSDL {
 
     public static partial class Log {
+        // Must stay above PriorityPrefix: static initialisers run in textual order.
+        private static readonly PriorityPrefixMap Prefixes = new PriorityPrefixMap();
+
         /// <summary>
         /// Stores metadata for each SDL log priority.
         /// </summary>
         public static readonly IPriorityPrefixMap PriorityPrefix = Prefixes;
-
-        private static readonly PriorityPrefixMap Prefixes = new PriorityPrefixMap();
 
         public interface IPriorityPrefixMap {
             /// <inheritdoc cref="PriorityPrefixMap.this"/>

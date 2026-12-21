@@ -35,7 +35,7 @@ namespace CSDL {
                 }
                 catch (System.Exception ex) {
                     CSDL.Log.Error(ex, "Managed callback threw an exception.");
-                    return default;
+                    return 1;
                 }
             };
         }

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Christof Ignacy
 // SPDX-License-Identifier: Zlib
 
-using System;
 using System.Collections.Generic;
 using CSDL.Extensions;
 
